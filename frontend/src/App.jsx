@@ -29,7 +29,7 @@ export default function App() {
   const [report, setReport] = useState({ title: '', description: '', category: 'Roads', location: '' })
   const [image, setImage] = useState(null)
   const [preview, setPreview] = useState('')
-  const [theme, setTheme] = useState(() => localStorage.getItem('civicsense_theme') || 'light')
+  const [theme, setTheme] = useState(() => localStorage.getItem('civicsense_theme') || 'dark')
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
