@@ -8,7 +8,7 @@
 | Project Title | AI-Powered Civic Issue Reporting and Intelligence Platform (CivicSense AI) |
 | Institution | The S.I.A. College of Higher Education (Autonomous) |
 | Program | OfEd Campus Program — Maharashtra Cohort |
-| Reviewer | Ashwinkumar Naidu |
+| Reviewers | Ashwinkumar Naidu (Project Reviewer); OfEd Foundation (Program Reviewer) |
 | Primary Research Area | Dombivli, Maharashtra |
 | Additional Interview Location | Thane, Maharashtra |
 | Milestone | 1 — Research & Planning |
