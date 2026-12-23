@@ -1,0 +1,192 @@
+﻿
+flowchart TB
+
+    %% USER LAYER
+    subgraph USERS["USER LAYER"]
+        C["Citizens"]
+        A["Municipal Administrators"]
+    end
+
+    %% FRONTEND LAYER
+    subgraph FRONTEND["FRONTEND LAYER - React + Vite"]
+        CP["Citizen Portal"]
+        AD["Admin Dashboard"]
+    end
+
+    %% BACKEND LAYER
+    subgraph BACKEND["BACKEND LAYER - FastAPI"]
+        API["REST API"]
+        AUTH["Authentication & Authorization"]
+        CM["Complaint Management"]
+        VALID["Input Validation"]
+    end
+
+    %% AI INTELLIGENCE LAYER
+    subgraph AI["AI INTELLIGENCE LAYER"]
+        IC["AI Issue Classification"]
+        PD["AI Priority Detection"]
+        DD["Duplicate Complaint Detection"]
+        SUM["AI Complaint Summarization"]
+    end
+
+    %% DATABASE LAYER
+    subgraph DATA["DATABASE LAYER - PostgreSQL"]
+        DB[("CivicSense Database")]
+        U["users"]
+        CAT["issue_categories"]
+        COM["civic_issues"]
+        IMG["issue_images"]
+        HIST["issue_updates"]
+        AI_DATA["ai_analysis"]
+    end
+
+    %% USER CONNECTIONS
+    C --> CP
+    A --> AD
+
+    %% FRONTEND TO BACKEND
+    CP --> API
+    AD --> API
+
+    %% BACKEND PROCESSING
+    API --> AUTH
+    API --> VALID
+    API --> CM
+    AUTH --> DB
+    VALID --> CM
+
+    %% AI PROCESSING
+    CM --> IC
+    CM --> PD
+    CM --> DD
+    CM --> SUM
+
+    IC --> CM
+    PD --> CM
+    DD --> CM
+    SUM --> CM
+
+    %% DATABASE CONNECTIONS
+    AUTH --> U
+    CM --> COM
+    CM --> CAT
+    CM --> IMG
+    CM --> HIST
+    CM --> AI_DATA
+
+    %% DATABASE CONTAINER
+    DB --- U
+    DB --- CAT
+    DB --- COM
+    DB --- IMG
+    DB --- HIST
+    DB --- AI_DATA
+
+    %% STYLING
+    classDef user fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef frontend fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef backend fill:#fef3c7,stroke:#d97706,color:#78350f
+    classDef ai fill:#f3e8ff,stroke:#9333ea,color:#581c87
+    classDef database fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+
+    class C,A user
+    class CP,AD frontend
+    class API,AUTH,CM,VALID backend
+    class IC,PD,DD,SUM ai
+    class DB,U,CAT,COM,IMG,HIST,AI_DATA database
+
+flowchart TB
+
+    %% USER LAYER
+    subgraph USERS["USER LAYER"]
+        C["Citizens"]
+        A["Municipal Administrators"]
+    end
+
+    %% FRONTEND LAYER
+    subgraph FRONTEND["FRONTEND LAYER - React + Vite"]
+        CP["Citizen Portal"]
+        AD["Admin Dashboard"]
+    end
+
+    %% BACKEND LAYER
+    subgraph BACKEND["BACKEND LAYER - FastAPI"]
+        API["REST API"]
+        AUTH["Authentication & Authorization"]
+        CM["Complaint Management"]
+        VALID["Input Validation"]
+    end
+
+    %% AI INTELLIGENCE LAYER
+    subgraph AI["AI INTELLIGENCE LAYER"]
+        IC["AI Issue Classification"]
+        PD["AI Priority Detection"]
+        DD["Duplicate Complaint Detection"]
+        SUM["AI Complaint Summarization"]
+    end
+
+    %% DATABASE LAYER
+    subgraph DATA["DATABASE LAYER - PostgreSQL"]
+        DB[("CivicSense Database")]
+        U["users"]
+        CAT["issue_categories"]
+        COM["civic_issues"]
+        IMG["issue_images"]
+        HIST["issue_updates"]
+        AI_DATA["ai_analysis"]
+    end
+
+    %% USER CONNECTIONS
+    C --> CP
+    A --> AD
+
+    %% FRONTEND TO BACKEND
+    CP --> API
+    AD --> API
+
+    %% BACKEND PROCESSING
+    API --> AUTH
+    API --> VALID
+    API --> CM
+    AUTH --> DB
+    VALID --> CM
+
+    %% AI PROCESSING
+    CM --> IC
+    CM --> PD
+    CM --> DD
+    CM --> SUM
+
+    IC --> CM
+    PD --> CM
+    DD --> CM
+    SUM --> CM
+
+    %% DATABASE CONNECTIONS
+    AUTH --> U
+    CM --> COM
+    CM --> CAT
+    CM --> IMG
+    CM --> HIST
+    CM --> AI_DATA
+
+    %% DATABASE CONTAINER
+    DB --- U
+    DB --- CAT
+    DB --- COM
+    DB --- IMG
+    DB --- HIST
+    DB --- AI_DATA
+
+    %% STYLING
+    classDef user fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef frontend fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef backend fill:#fef3c7,stroke:#d97706,color:#78350f
+    classDef ai fill:#f3e8ff,stroke:#9333ea,color:#581c87
+    classDef database fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+
+    class C,A user
+    class CP,AD frontend
+    class API,AUTH,CM,VALID backend
+    class IC,PD,DD,SUM ai
+    class DB,U,CAT,COM,IMG,HIST,AI_DATA database
