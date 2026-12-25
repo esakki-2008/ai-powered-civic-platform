@@ -61,6 +61,7 @@ def test_create_and_list_issue(client):
     assert created.status_code == 201, created.text
     issue = created.json()
     assert issue["status"] == "Submitted"
+    assert issue["latitude"] is None and issue["longitude"] is None
     listed = client.get("/issues", headers=headers)
     assert listed.status_code == 200
     assert any(item["id"] == issue["id"] for item in listed.json())
@@ -72,3 +73,40 @@ def test_citizen_cannot_access_admin(client):
         "/admin/issues", headers={"Authorization": f"Bearer {token}"}
     )
     assert response.status_code == 403
+
+
+def test_create_issue_with_map_coordinates(client):
+    token = register_and_login(client, "issue-map-test@example.com")
+    headers = {"Authorization": f"Bearer {token}"}
+    response = client.post(
+        "/issues",
+        headers=headers,
+        data={
+            "title": "Streetlight near test garden",
+            "description": "A fictional report with selected map coordinates.",
+            "category": "Streetlights",
+            "location": "Test Garden, Dombivli",
+            "latitude": "19.2183",
+            "longitude": "73.0867",
+        },
+    )
+    assert response.status_code == 201, response.text
+    issue = response.json()
+    assert issue["latitude"] == pytest.approx(19.2183)
+    assert issue["longitude"] == pytest.approx(73.0867)
+
+
+def test_issue_coordinates_must_be_valid_pair(client):
+    token = register_and_login(client, "issue-map-invalid-test@example.com")
+    response = client.post(
+        "/issues",
+        headers={"Authorization": f"Bearer {token}"},
+        data={
+            "title": "Drainage issue near test garden",
+            "description": "A fictional report with incomplete coordinates.",
+            "category": "Drainage",
+            "location": "Test Garden, Dombivli",
+            "latitude": "19.2183",
+        },
+    )
+    assert response.status_code == 422
