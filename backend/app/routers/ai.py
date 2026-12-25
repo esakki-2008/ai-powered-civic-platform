@@ -70,6 +70,44 @@ def get_analysis(issue_id: int, current_user: User = Depends(get_current_user), 
         "summary": analysis.summary
     }
 
+
+@router.post("/analyze-pending")
+def analyze_pending(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Analyse all complaints that do not yet have a saved AI analysis."""
+    if current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="Administrator access required")
+
+    analyzed_ids = db.query(AIAnalysis.issue_id).all()
+    analyzed_set = {row[0] for row in analyzed_ids}
+    pending = db.query(CivicIssue).filter(~CivicIssue.id.in_(analyzed_set)).all() if analyzed_set else db.query(CivicIssue).all()
+
+    completed = []
+    for issue in pending:
+        classification = classify_issue(issue.title, issue.description)
+        priority = calculate_priority(issue.title, issue.description)
+        others = db.query(CivicIssue).filter(CivicIssue.id != issue.id).all()
+        duplicate = find_duplicate(issue.title, issue.description, others, latitude=issue.latitude, longitude=issue.longitude, category=issue.category)
+        analysis = AIAnalysis(
+            issue_id=issue.id,
+            predicted_category=classification["category"],
+            confidence=classification["confidence"],
+            priority_score=priority["score"],
+            priority_level=priority["level"],
+            duplicate_of_id=duplicate["issue_id"],
+            duplicate_similarity=duplicate["similarity"],
+            summary=create_summary(issue.title, issue.description),
+        )
+        db.add(analysis)
+        completed.append(issue.id)
+
+    db.commit()
+    return {
+        "analyzed_count": len(completed),
+        "issue_ids": completed,
+        "message": f"AI analysis completed for {len(completed)} pending complaint(s).",
+        "note": "AI-generated suggestions. Administrator verification is required."
+    }
+
 @router.get("/analytics")
 def get_analytics(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     if current_user.role != "admin":

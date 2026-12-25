@@ -5,9 +5,10 @@ import 'leaflet/dist/leaflet.css'
 
 const API = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
 
-async function api(path, token) {
+async function api(path, token, options = {}) {
   const response = await fetch(`${API}${path}`, {
-    headers: { Authorization: `Bearer ${token}` },
+    ...options,
+    headers: { Authorization: `Bearer ${token}`, ...(options.headers || {}) },
   })
   const data = await response.json().catch(() => ({}))
   if (!response.ok) throw new Error(data.detail || `Request failed (${response.status})`)
@@ -59,6 +60,28 @@ export function AnalyticsDashboard({ token }) {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
+  const [bulkLoading, setBulkLoading] = useState(false)
+  const [notice, setNotice] = useState('')
+
+  const refresh = async () => {
+    setLoading(true)
+    setError('')
+    try { setData(await api('/ai/analytics', token)) }
+    catch (err) { setError(err.message) }
+    finally { setLoading(false) }
+  }
+
+  const analyzePending = async () => {
+    setBulkLoading(true)
+    setNotice('')
+    setError('')
+    try {
+      const result = await api('/ai/analyze-pending', token, { method: 'POST' })
+      setNotice(result.message)
+      setData(await api('/ai/analytics', token))
+    } catch (err) { setError(err.message) }
+    finally { setBulkLoading(false) }
+  }
 
   useEffect(() => {
     let active = true
@@ -76,8 +99,9 @@ export function AnalyticsDashboard({ token }) {
     <div className="m3-page">
       <div className="m3-heading">
         <div><span className="eyebrow">AI-POWERED INSIGHTS</span><h2>Community analytics</h2><p>Live statistics calculated from your complaint database.</p></div>
-        <button className="m3-refresh" onClick={() => { setLoading(true); api('/ai/analytics', token).then(setData).catch(err => setError(err.message)).finally(() => setLoading(false)) }}>Refresh data</button>
+        <div className="m3-actions"><button className="m3-refresh" onClick={refresh} disabled={loading || bulkLoading}>Refresh data</button><button className="m3-refresh m3-bulk-action" onClick={analyzePending} disabled={bulkLoading || loading || !data.unanalyzed_issues}>{bulkLoading ? 'Analysing pending…' : `Analyse ${data.unanalyzed_issues ?? 0} pending`}</button></div>
       </div>
+      {notice && <p className="m3-success" role="status">{notice}</p>}
       <div className="m3-stats">
         <Stat label="TOTAL COMPLAINTS" value={data.total_issues} detail="All recorded complaints" />
         <Stat label="AI ANALYSED" value={data.analyzed_issues} detail={`${data.unanalyzed_issues ?? 0} awaiting analysis`} />
