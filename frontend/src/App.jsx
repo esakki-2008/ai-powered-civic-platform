@@ -20,6 +20,9 @@ export default function App() {
   const [profile, setProfile] = useState(null)
   const [issues, setIssues] = useState([])
   const [imageUrls, setImageUrls] = useState({})
+  const [notifications, setNotifications] = useState([])
+  const [historyByIssue, setHistoryByIssue] = useState({})
+  const [expandedIssue, setExpandedIssue] = useState(null)
   const [mode, setMode] = useState('login')
   const [view, setView] = useState('overview')
   const [busy, setBusy] = useState(false)
@@ -54,6 +57,10 @@ export default function App() {
     setProfile(me)
     const list = me.role === 'admin' ? await request('/admin/issues', {}, activeToken) : await request('/issues', {}, activeToken)
     setIssues(list)
+    if (me.role !== 'admin') {
+      const updates = await request('/notifications', {}, activeToken)
+      setNotifications(updates)
+    }
   }
 
   useEffect(() => {
@@ -123,6 +130,21 @@ export default function App() {
     } catch (err) { setError(err.message) } finally { setBusy(false) }
   }
 
+  async function loadIssueHistory(issueId) {
+    if (historyByIssue[issueId]) return
+    try {
+      const history = await request(`/issues/${issueId}/history`, {}, token)
+      setHistoryByIssue(current => ({ ...current, [issueId]: history }))
+    } catch (err) { setError(err.message) }
+  }
+
+  async function markNotificationRead(notificationId) {
+    try {
+      await request(`/notifications/${notificationId}/read`, { method: 'PATCH' }, token)
+      setNotifications(current => current.map(item => item.id === notificationId ? { ...item, is_read: true } : item))
+    } catch (err) { setError(err.message) }
+  }
+
   async function updateStatus(issueId, nextStatus) {
     setError(''); setMessage('')
     try {
@@ -181,6 +203,7 @@ export default function App() {
       <nav className="side-nav">
         <button className={view === 'overview' ? 'nav-item active' : 'nav-item'} onClick={() => setView('overview')}><span>▦</span> Overview</button>
         {!isAdmin && <button className={view === 'report' ? 'nav-item active' : 'nav-item'} onClick={() => setView('report')}><span>＋</span> Report an issue</button>}
+        {!isAdmin && <button className={view === 'updates' ? 'nav-item active' : 'nav-item'} onClick={() => setView('updates')}><span>◷</span> Updates {notifications.filter(item => !item.is_read).length ? `(${notifications.filter(item => !item.is_read).length})` : ''}</button>}
       
         <button className={view === 'map' ? 'nav-item active' : 'nav-item'} onClick={() => setView('map')}><span>?</span> Civic map</button>
         {isAdmin && <button className={view === 'analytics' ? 'nav-item active' : 'nav-item'} onClick={() => setView('analytics')}><span>?</span> AI analytics</button>}
@@ -193,7 +216,7 @@ export default function App() {
       <div className="page-content">
         <div className="page-title-row"><div className="page-title"><span className="eyebrow">{isAdmin ? 'KEEP YOUR CITY MOVING' : 'YOUR COMMUNITY, YOUR VOICE'}</span><h1>{view === 'report' ? 'Make a report.' : isAdmin ? 'Issue overview.' : `Good day, ${(profile?.full_name || 'there').split(' ')[0]}.`}</h1><p>{view === 'report' ? 'Tell us what needs attention. Every detail helps.' : isAdmin ? 'Review incoming reports and keep residents in the loop.' : 'Together, we can make our neighbourhood a better place to live.'}</p></div><div className="title-actions">{!isAdmin && <button className="primary-button" onClick={() => setView('report')}>＋ New report</button>}</div></div>
         <Notice error={error} message={message} />
-        {view === 'map' ? <CivicMap issues={issues} /> : view === 'analytics' && isAdmin ? <AnalyticsDashboard token={token} /> : view === 'report' && !isAdmin ? <section className="surface report-surface">
+        {view === 'map' ? <CivicMap issues={issues} /> : view === 'analytics' && isAdmin ? <AnalyticsDashboard token={token} /> : view === 'updates' && !isAdmin ? <section className="surface issues-surface"><div className="surface-heading"><div><span className="eyebrow">CITIZEN NOTIFICATIONS</span><h2>Your updates</h2><p>Assignment and status changes for your complaints.</p></div><span className="total-pill">{notifications.filter(item => !item.is_read).length} UNREAD</span></div>{notifications.length ? <div className="issue-list">{notifications.map(item => <article className="issue-card" key={item.id}><div className="issue-marker">◷</div><div className="issue-main"><div className="issue-meta"><span className="issue-id">CS-{String(item.issue_id).padStart(4, '0')}</span><span className="category-tag">{item.is_read ? 'Read' : 'New'}</span></div><h3>{item.title}</h3><p>{item.message}</p><div className="issue-foot"><span>{item.created_at ? new Date(item.created_at).toLocaleString() : 'Recently'}</span></div>{!item.is_read && <button className="text-button" onClick={() => markNotificationRead(item.id)}>Mark as read</button>}</div></article>)}</div> : <div className="empty-state"><h3>No updates yet</h3><p>When your complaint is assigned or its status changes, updates will appear here.</p></div>}</section> : view === 'report' && !isAdmin ? <section className="surface report-surface">
           <div className="surface-heading"><div><span className="eyebrow">COMMUNITY REPORT</span><h2>What needs attention?</h2><p>Share the details below so the right people can take action.</p></div><span className="heading-icon">✳</span></div>
           <form onSubmit={submitIssue} className="report-grid">
             <label className="field-full">Issue title<input required minLength="5" maxLength="200" value={report.title} onChange={e => setReport({ ...report, title: e.target.value })} placeholder="e.g. Pothole near the community park" /></label>
@@ -215,7 +238,7 @@ export default function App() {
             <div className="surface-heading issues-heading"><div><span className="eyebrow">LIVE TRACKING</span><h2>{isAdmin ? 'All civic reports' : 'Your submitted reports'}</h2><p>Follow every update from submission to resolution.</p></div><span className="total-pill">{issues.length} TOTAL</span></div>
             <div className="list-toolbar"><div className="search-box"><span>⌕</span><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search reports, areas, categories…" /></div><select className="filter-select" value={filter} onChange={e => setFilter(e.target.value)}><option>All</option>{statuses.map(s => <option key={s}>{s}</option>)}</select></div>
             {visibleIssues.length === 0 ? <div className="empty-state"><span>◎</span><h3>{issues.length ? 'No matching reports' : 'Your community starts here.'}</h3><p>{issues.length ? 'Try changing your search or status filter.' : 'When you submit a civic issue, it will appear here with live status updates.'}</p>{!isAdmin && !issues.length && <button className="primary-button" onClick={() => setView('report')}>Create your first report ↗</button>}</div> :
-              <div className="issue-list">{visibleIssues.map(issue => <article className="issue-card" key={issue.id}><div className="issue-marker">{issue.category === 'Roads' ? '⌁' : issue.category === 'Water Supply' ? '≈' : issue.category === 'Waste Management' ? '♲' : issue.category === 'Streetlights' ? '☼' : '✳'}</div><div className="issue-main"><div className="issue-meta"><span className="issue-id">CS-{String(issue.id).padStart(4, '0')}</span><Status status={issue.status} /><span className="category-tag">{issue.category}</span></div><h3>{issue.title}</h3><p>{issue.description}</p><div className="issue-foot"><span>⌖ {issue.location}</span><span>·</span><span>{issue.created_at ? new Date(issue.created_at).toLocaleDateString() : 'Date pending'}</span></div>{issue.image_path && (imageUrls[issue.id] ? <a className="image-link" href={imageUrls[issue.id]} target="_blank" rel="noreferrer">↗ View attached photo</a> : <span className="image-link muted">Loading attached photo…</span>)}</div>{isAdmin && <label className="status-control">UPDATE STATUS<select value={issue.status} onChange={e => updateStatus(issue.id, e.target.value)}>{statuses.filter(s => s !== 'Submitted').map(s => <option key={s}>{s}</option>)}</select></label>}</article>)}</div>}
+              <div className="issue-list">{visibleIssues.map(issue => <article className="issue-card" key={issue.id}><div className="issue-marker">{issue.category === 'Roads' ? '⌁' : issue.category === 'Water Supply' ? '≈' : issue.category === 'Waste Management' ? '♲' : issue.category === 'Streetlights' ? '☼' : '✳'}</div><div className="issue-main"><div className="issue-meta"><span className="issue-id">CS-{String(issue.id).padStart(4, '0')}</span><Status status={issue.status} /><span className="category-tag">{issue.category}</span></div><h3>{issue.title}</h3><p>{issue.description}</p><div className="issue-foot"><span>⌖ {issue.location}</span><span>·</span><span>{issue.created_at ? new Date(issue.created_at).toLocaleDateString() : 'Date pending'}</span></div>{issue.image_path && (imageUrls[issue.id] ? <a className="image-link" href={imageUrls[issue.id]} target="_blank" rel="noreferrer">↗ View attached photo</a> : <span className="image-link muted">Loading attached photo…</span>)}<button className="text-button" onClick={async () => { const next = expandedIssue === issue.id ? null : issue.id; setExpandedIssue(next); if (next !== null) await loadIssueHistory(issue.id) }}>{expandedIssue === issue.id ? 'Hide progress timeline' : 'View progress timeline'}</button>{expandedIssue === issue.id && <div className="issue-timeline">{(historyByIssue[issue.id] || []).length ? historyByIssue[issue.id].map(update => <div className="timeline-event" key={update.id}><b>{update.new_status}</b><small>{update.note || 'Complaint updated'} · {update.created_at ? new Date(update.created_at).toLocaleString() : ''}</small></div>) : <small>Loading timeline or no updates recorded yet.</small>}</div>}</div>{isAdmin && <label className="status-control">UPDATE STATUS<select value={issue.status} onChange={e => updateStatus(issue.id, e.target.value)}>{statuses.filter(s => s !== 'Submitted').map(s => <option key={s}>{s}</option>)}</select></label>}</article>)}</div>}
           </section>
         </>}
         <footer className="app-footer"><span>© CivicSense AI</span><span>Built for better neighbourhoods <b>✳</b></span></footer>
