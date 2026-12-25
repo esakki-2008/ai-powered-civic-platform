@@ -87,9 +87,20 @@ def get_analytics(current_user: User = Depends(get_current_user), db: Session = 
         if item.priority_level in priorities:
             priorities[item.priority_level] += 1
 
+    resolved_count = statuses.get("Resolved", 0)
+    active_count = sum(count for status, count in statuses.items() if status in {"Submitted", "Under Review", "In Progress"})
+    unanalyzed_count = max(0, len(issues) - len(analyses))
+    top_category = max(categories.items(), key=lambda item: item[1])[0] if categories else None
+    resolution_rate = round((resolved_count / len(issues)) * 100, 1) if issues else 0.0
+
     return {
         "total_issues": len(issues),
         "analyzed_issues": len(analyses),
+        "unanalyzed_issues": unanalyzed_count,
+        "active_issues": active_count,
+        "resolved_issues": resolved_count,
+        "resolution_rate": resolution_rate,
+        "top_category": top_category,
         "category_counts": categories,
         "status_counts": statuses,
         "priority_counts": priorities,
