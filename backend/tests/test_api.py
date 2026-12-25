@@ -450,7 +450,7 @@ def test_manual_review_flag_is_saved_with_ai_analysis(client):
         headers=headers,
         data={
             "title": "dfsdgdfg",
-            "description": "asdasdasd",
+            "description": "asdasdasdxx",
             "category": "Other",
             "location": "Test Area, Dombivli",
         },
