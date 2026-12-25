@@ -33,11 +33,20 @@ export default function App() {
   const [theme, setTheme] = useState(() => localStorage.getItem('civicsense_theme') || 'dark')
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme
+    const root = document.documentElement
+    const media = window.matchMedia('(prefers-color-scheme: dark)')
+    const applyTheme = () => {
+      const resolved = theme === 'system' ? (media.matches ? 'dark' : 'light') : theme
+      root.dataset.theme = resolved
+      root.style.colorScheme = resolved
+    }
+    applyTheme()
+    if (theme === 'system') media.addEventListener('change', applyTheme)
     localStorage.setItem('civicsense_theme', theme)
+    return () => media.removeEventListener('change', applyTheme)
   }, [theme])
 
-  function toggleTheme() { setTheme(current => current === 'light' ? 'dark' : 'light') }
+  function toggleTheme() { setTheme(current => current === 'light' ? 'dark' : current === 'dark' ? 'system' : 'light') }
 
   async function loadDashboard(activeToken = token) {
     const me = await request('/auth/me', {}, activeToken)
@@ -145,7 +154,7 @@ export default function App() {
       <div className="visual-foot"><span>BUILT FOR BETTER NEIGHBOURHOODS</span><span>01 — CIVICSENSE</span></div>
     </section>
     <section className="auth-side"><div className="auth-card">
-      <button className="theme-toggle auth-theme-toggle" onClick={toggleTheme} aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'} title={theme === 'light' ? 'Dark mode' : 'Light mode'}>{theme === 'light' ? '☾' : '☀'} <span>{theme === 'light' ? 'Dark' : 'Light'} mode</span></button>
+      <button className="theme-toggle auth-theme-toggle" onClick={toggleTheme} aria-label={theme === 'light' ? 'Switch to dark mode' : theme === 'dark' ? 'Use system theme' : 'Switch to light mode'} title={theme === 'light' ? 'Dark mode' : 'Light mode'}>{theme === 'light' ? '☾' : theme === 'dark' ? '◐' : '☀'} <span>{theme === 'light' ? 'Dark' : theme === 'dark' ? 'System' : 'Light'} mode</span></button>
       <div className="mobile-brand brand-lockup"><span className="brand-symbol">C<span>+</span></span><span>CivicSense <b>AI</b></span></div>
       <span className="eyebrow">WELCOME TO CIVICSENSE</span>
       <h2>{mode === 'login' ? 'Good to see you again.' : 'Join your community.'}</h2>
@@ -178,7 +187,7 @@ export default function App() {
     </aside>
 
     <section className="main-area" id="top">
-      <header className="main-header"><div><span className="eyebrow">CIVICSENSE / {isAdmin ? 'ADMIN CONSOLE' : 'COMMUNITY SPACE'}</span><div className="breadcrumb">Workspace <span>/</span> {view === 'report' ? 'New report' : view === 'map' ? 'Civic map' : view === 'analytics' ? 'AI analytics' : 'Overview'}</div></div><div className="header-right"><button className="theme-toggle" onClick={toggleTheme} aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'} title={theme === 'light' ? 'Dark mode' : 'Light mode'}>{theme === 'light' ? '☾' : '☀'} <span>{theme === 'light' ? 'Dark' : 'Light'}</span></button><span className="live-dot">● <small>Local demo</small></span><span className="header-date">{new Date().toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}</span></div></header>
+      <header className="main-header"><div><span className="eyebrow">CIVICSENSE / {isAdmin ? 'ADMIN CONSOLE' : 'COMMUNITY SPACE'}</span><div className="breadcrumb">Workspace <span>/</span> {view === 'report' ? 'New report' : view === 'map' ? 'Civic map' : view === 'analytics' ? 'AI analytics' : 'Overview'}</div></div><div className="header-right"><button className="theme-toggle" onClick={toggleTheme} aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'} title={theme === 'light' ? 'Dark mode' : 'Light mode'}>{theme === 'light' ? '☾' : '☀'} <span>{theme === 'light' ? 'Dark' : 'Light'}</span></button><span className="live-dot">● <small>Connected workspace</small></span><span className="header-date">{new Date().toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}</span></div></header>
       <div className="page-content">
         <div className="page-title-row"><div className="page-title"><span className="eyebrow">{isAdmin ? 'KEEP YOUR CITY MOVING' : 'YOUR COMMUNITY, YOUR VOICE'}</span><h1>{view === 'report' ? 'Make a report.' : isAdmin ? 'Issue overview.' : `Good day, ${(profile?.full_name || 'there').split(' ')[0]}.`}</h1><p>{view === 'report' ? 'Tell us what needs attention. Every detail helps.' : isAdmin ? 'Review incoming reports and keep residents in the loop.' : 'Together, we can make our neighbourhood a better place to live.'}</p></div><div className="title-actions">{!isAdmin && <button className="primary-button" onClick={() => setView('report')}>＋ New report</button>}</div></div>
         <Notice error={error} message={message} />
