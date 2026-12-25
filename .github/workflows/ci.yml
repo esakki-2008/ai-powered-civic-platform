@@ -2,13 +2,15 @@ name: CivicSense CI
 
 on:
   push:
-    branches: [main, milestone-2-core-platform]
+    branches: [main, milestone-2-core-platform, milestone-3-ai-analytics]
   pull_request:
-    branches: [main]
+    branches: [main, milestone-3-ai-analytics]
 
 jobs:
   backend-tests:
     runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: ${{ github.workspace }}/backend
     defaults:
       run:
         working-directory: backend
@@ -19,7 +21,7 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install --upgrade pip
       - run: pip install -r requirements.txt
-      - run: pytest -q
+      - run: python -m pytest -q tests
 
   frontend-build:
     runs-on: ubuntu-latest
