@@ -80,10 +80,18 @@ export function AnalyticsDashboard({ token }) {
       </div>
       <div className="m3-stats">
         <Stat label="TOTAL COMPLAINTS" value={data.total_issues} detail="All recorded complaints" />
-        <Stat label="AI ANALYSED" value={data.analyzed_issues} detail="Complaints with saved analysis" />
+        <Stat label="AI ANALYSED" value={data.analyzed_issues} detail={`${data.unanalyzed_issues ?? 0} awaiting analysis`} />
+        <Stat label="OPEN / ACTIVE" value={data.active_issues} detail="Submitted, review or in progress" />
+        <Stat label="RESOLUTION RATE" value={`${data.resolution_rate ?? 0}%`} detail={`${data.resolved_issues ?? 0} complaints resolved`} />
         <Stat label="POSSIBLE DUPLICATES" value={data.duplicate_count} detail="Flagged for administrator review" />
         <Stat label="HIGH PRIORITY" value={data.priority_counts?.High} detail="Among analysed complaints" />
       </div>
+      <section className="m3-panel m3-insight-callout">
+        <h3>AI-generated operational insight</h3>
+        <p>{data.top_category ? <><strong>{data.top_category}</strong> is currently the most reported category. </> : 'No category trend is available yet. '}
+          {data.unanalyzed_issues ? <><strong>{data.unanalyzed_issues}</strong> complaint(s) still need AI analysis. </> : 'All current complaints have saved AI analysis. '}
+          Review AI suggestions and verify reports before assigning municipal action.</p>
+      </section>
       <div className="m3-grid">
         <Breakdown title="Complaints by category" values={data.category_counts} />
         <Breakdown title="Complaints by status" values={data.status_counts} />
