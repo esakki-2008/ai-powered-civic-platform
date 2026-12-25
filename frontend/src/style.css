@@ -143,3 +143,7 @@ input:focus,textarea:focus,select:focus{border-color:#69b897;box-shadow:0 0 0 3p
 .m3-closure-list h4{font-size:11px;color:var(--text)}
 .m3-closure-list .m3-refresh{margin-top:8px}
 @media(max-width:600px){.m3-closure-form{grid-template-columns:1fr}.m3-closure-form label{grid-column:1!important}.road-alert-banner-head{align-items:flex-start;flex-direction:column}}
+
+
+.cs-ai-review-flag{display:block;margin-top:6px;padding:6px 8px;border-radius:7px;background:#fff3d8;color:#805615;font-size:9px;font-weight:800}
+:root[data-theme="dark"] .cs-ai-review-flag{background:#44351c;color:#f0ce84}
