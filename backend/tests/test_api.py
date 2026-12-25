@@ -203,3 +203,49 @@ def test_location_aware_duplicate_detection_ignores_far_away_reports():
         category="Roads",
     )
     assert result["issue_id"] is None
+
+
+def test_bulk_ai_analysis_is_admin_only_and_skips_saved_results(client):
+    from types import SimpleNamespace
+
+    from app.routers import auth
+
+    token = register_and_login(client, "bulk-ai-analysis-test@example.com")
+    headers = {"Authorization": f"Bearer {token}"}
+    created = client.post(
+        "/issues",
+        headers=headers,
+        data={
+            "title": "Pothole on fictional test road",
+            "description": "A fictional pothole report for bulk analysis testing.",
+            "category": "Roads",
+            "location": "Test Road, Dombivli",
+        },
+    )
+    assert created.status_code == 201, created.text
+    issue_id = created.json()["id"]
+
+    # Ordinary citizens must not be able to trigger batch processing.
+    denied = client.post("/ai/analyze-pending", headers=headers)
+    assert denied.status_code == 403
+
+    # Override only the authenticated user dependency to exercise the admin path.
+    app.dependency_overrides[auth.get_current_user] = lambda: SimpleNamespace(
+        id=1, role="admin"
+    )
+    try:
+        first_run = client.post("/ai/analyze-pending", headers=headers)
+        assert first_run.status_code == 200, first_run.text
+        assert first_run.json()["analyzed_count"] >= 1
+        assert issue_id in first_run.json()["issue_ids"]
+
+        saved = client.get(f"/ai/analysis/{issue_id}", headers=headers)
+        assert saved.status_code == 200, saved.text
+        assert saved.json()["predicted_category"] == "Roads"
+
+        second_run = client.post("/ai/analyze-pending", headers=headers)
+        assert second_run.status_code == 200, second_run.text
+        assert second_run.json()["analyzed_count"] == 0
+        assert second_run.json()["issue_ids"] == []
+    finally:
+        app.dependency_overrides.pop(auth.get_current_user, None)
