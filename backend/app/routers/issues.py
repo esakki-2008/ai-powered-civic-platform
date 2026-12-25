@@ -17,9 +17,15 @@ UPLOAD_DIR = Path(os.getenv("UPLOAD_DIR", "uploads"))
 CATEGORIES = {"Roads", "Water Supply", "Waste Management", "Streetlights", "Drainage", "Traffic", "Other"}
 
 @router.post("", response_model=IssueResponse, status_code=status.HTTP_201_CREATED)
-async def create_issue(title: str = Form(min_length=5, max_length=200), description: str = Form(min_length=10, max_length=5000), category: str = Form(), location: str = Form(min_length=3, max_length=255), image: UploadFile | None = File(default=None), current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+async def create_issue(title: str = Form(min_length=5, max_length=200), description: str = Form(min_length=10, max_length=5000), category: str = Form(), location: str = Form(min_length=3, max_length=255), latitude: float | None = Form(default=None), longitude: float | None = Form(default=None), image: UploadFile | None = File(default=None), current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     if category not in CATEGORIES:
         raise HTTPException(status_code=422, detail=f"Category must be one of: {', '.join(sorted(CATEGORIES))}")
+    if (latitude is None) != (longitude is None):
+        raise HTTPException(status_code=422, detail="Select both latitude and longitude, or leave both empty")
+    if latitude is not None and not (-90 <= latitude <= 90):
+        raise HTTPException(status_code=422, detail="Latitude must be between -90 and 90")
+    if longitude is not None and not (-180 <= longitude <= 180):
+        raise HTTPException(status_code=422, detail="Longitude must be between -180 and 180")
     saved_path = None
     if image and image.filename:
         extension = ALLOWED_TYPES.get(image.content_type or "")
@@ -34,7 +40,7 @@ async def create_issue(title: str = Form(min_length=5, max_length=200), descript
         destination = UPLOAD_DIR / f"{uuid4().hex}{extension}"
         destination.write_bytes(content)
         saved_path = str(destination)
-    issue = CivicIssue(title=title.strip(), description=description.strip(), category=category, location=location.strip(), image_path=saved_path, reported_by=current_user.id)
+    issue = CivicIssue(title=title.strip(), description=description.strip(), category=category, location=location.strip(), latitude=latitude, longitude=longitude, image_path=saved_path, reported_by=current_user.id)
     db.add(issue)
     db.commit()
     db.refresh(issue)

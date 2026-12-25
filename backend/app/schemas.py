@@ -23,6 +23,8 @@ class IssueResponse(BaseModel):
     description: str
     category: str
     location: str
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
     status: str
     image_path: str | None = None
     reported_by: int
