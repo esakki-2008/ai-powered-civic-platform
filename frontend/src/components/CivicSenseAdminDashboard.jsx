@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { AnalyticsDashboard, CivicMap } from '../M3Views'
+import { AnalyticsDashboard, CivicMap, OperationsDashboard } from '../M3Views'
 import './CivicSenseAdminDashboard.css'
 
 const API = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
@@ -8,6 +8,7 @@ const nav = [
   { label: 'Complaints', icon: '▤' },
   { label: 'Civic map', icon: '⌖' },
   { label: 'AI insights', icon: '✳' },
+  { label: 'Operations', icon: '◷' },
 ]
 const statuses = ['Submitted', 'Under Review', 'In Progress', 'Resolved', 'Rejected']
 const statusClass = (s) => s === 'Resolved' ? 'cs-status cs-resolved' : s === 'In Progress' ? 'cs-status cs-progress' : s === 'Under Review' ? 'cs-status cs-review' : 'cs-status cs-submitted'
