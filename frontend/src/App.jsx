@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AnalyticsDashboard, CivicMap } from './M3Views'
+import CivicSenseAdminDashboard from './components/CivicSenseAdminDashboard'
 
 const API = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
 const categories = ['Roads', 'Water Supply', 'Waste Management', 'Streetlights', 'Drainage', 'Traffic', 'Other']
@@ -172,6 +173,7 @@ export default function App() {
   </main>
 
   const isAdmin = profile?.role === 'admin'
+  if (isAdmin) return <CivicSenseAdminDashboard profile={profile} issues={issues} token={token} onUpdateStatus={updateStatus} onLogout={logout} />
   return <main className="app-shell">
     <aside className="sidebar">
       <a className="brand-lockup side-brand" href="#top"><span className="brand-symbol">C<span>+</span></span><span>CivicSense <b>AI</b></span></a>
