@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { AnalyticsDashboard, CivicMap } from './M3Views'
 
 const API = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
 const categories = ['Roads', 'Water Supply', 'Waste Management', 'Streetlights', 'Drainage', 'Traffic', 'Other']
@@ -169,16 +170,19 @@ export default function App() {
       <nav className="side-nav">
         <button className={view === 'overview' ? 'nav-item active' : 'nav-item'} onClick={() => setView('overview')}><span>▦</span> Overview</button>
         {!isAdmin && <button className={view === 'report' ? 'nav-item active' : 'nav-item'} onClick={() => setView('report')}><span>＋</span> Report an issue</button>}
+      
+        <button className={view === 'map' ? 'nav-item active' : 'nav-item'} onClick={() => setView('map')}><span>?</span> Civic map</button>
+        {isAdmin && <button className={view === 'analytics' ? 'nav-item active' : 'nav-item'} onClick={() => setView('analytics')}><span>?</span> AI analytics</button>}
       </nav>
       <div className="sidebar-bottom"><div className="help-card"><span className="help-icon">✳</span><b>Your voice matters.</b><p>Every well-reported issue is a step toward a better neighbourhood.</p></div><div className="profile-mini"><span className="avatar">{(profile?.full_name || 'C').slice(0,1).toUpperCase()}</span><span className="profile-name">{profile?.full_name || 'Citizen'}<small>{isAdmin ? 'Administrator' : 'Community member'}</small></span><button className="logout-icon" onClick={logout} title="Sign out">↗</button></div></div>
     </aside>
 
     <section className="main-area" id="top">
-      <header className="main-header"><div><span className="eyebrow">CIVICSENSE / {isAdmin ? 'ADMIN CONSOLE' : 'COMMUNITY SPACE'}</span><div className="breadcrumb">Workspace <span>/</span> {view === 'report' ? 'New report' : 'Overview'}</div></div><div className="header-right"><button className="theme-toggle" onClick={toggleTheme} aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'} title={theme === 'light' ? 'Dark mode' : 'Light mode'}>{theme === 'light' ? '☾' : '☀'} <span>{theme === 'light' ? 'Dark' : 'Light'}</span></button><span className="live-dot">● <small>Local demo</small></span><span className="header-date">{new Date().toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}</span></div></header>
+      <header className="main-header"><div><span className="eyebrow">CIVICSENSE / {isAdmin ? 'ADMIN CONSOLE' : 'COMMUNITY SPACE'}</span><div className="breadcrumb">Workspace <span>/</span> {view === 'report' ? 'New report' : view === 'map' ? 'Civic map' : view === 'analytics' ? 'AI analytics' : 'Overview'}</div></div><div className="header-right"><button className="theme-toggle" onClick={toggleTheme} aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'} title={theme === 'light' ? 'Dark mode' : 'Light mode'}>{theme === 'light' ? '☾' : '☀'} <span>{theme === 'light' ? 'Dark' : 'Light'}</span></button><span className="live-dot">● <small>Local demo</small></span><span className="header-date">{new Date().toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}</span></div></header>
       <div className="page-content">
         <div className="page-title-row"><div className="page-title"><span className="eyebrow">{isAdmin ? 'KEEP YOUR CITY MOVING' : 'YOUR COMMUNITY, YOUR VOICE'}</span><h1>{view === 'report' ? 'Make a report.' : isAdmin ? 'Issue overview.' : `Good day, ${(profile?.full_name || 'there').split(' ')[0]}.`}</h1><p>{view === 'report' ? 'Tell us what needs attention. Every detail helps.' : isAdmin ? 'Review incoming reports and keep residents in the loop.' : 'Together, we can make our neighbourhood a better place to live.'}</p></div><div className="title-actions">{!isAdmin && <button className="primary-button" onClick={() => setView('report')}>＋ New report</button>}</div></div>
         <Notice error={error} message={message} />
-        {view === 'report' && !isAdmin ? <section className="surface report-surface">
+        {view === 'map' ? <CivicMap issues={issues} /> : view === 'analytics' && isAdmin ? <AnalyticsDashboard token={token} /> : view === 'report' && !isAdmin ? <section className="surface report-surface">
           <div className="surface-heading"><div><span className="eyebrow">COMMUNITY REPORT</span><h2>What needs attention?</h2><p>Share the details below so the right people can take action.</p></div><span className="heading-icon">✳</span></div>
           <form onSubmit={submitIssue} className="report-grid">
             <label className="field-full">Issue title<input required minLength="5" maxLength="200" value={report.title} onChange={e => setReport({ ...report, title: e.target.value })} placeholder="e.g. Pothole near the community park" /></label>

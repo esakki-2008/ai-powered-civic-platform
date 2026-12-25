@@ -1,11 +1,11 @@
-from contextlib import asynccontextmanager
+﻿from contextlib import asynccontextmanager
 import os
 from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.database import Base, engine
 from app import models  # noqa: F401
-from app.routers import auth, issues, admin
+from app.routers import auth, issues, admin, ai
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -19,6 +19,7 @@ app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=True
 app.include_router(auth.router)
 app.include_router(issues.router)
 app.include_router(admin.router)
+app.include_router(ai.router)
 
 @app.get("/", tags=["Health"])
 def root():
@@ -27,3 +28,4 @@ def root():
 @app.get("/health", tags=["Health"])
 def health_check():
     return {"status": "healthy"}
+
