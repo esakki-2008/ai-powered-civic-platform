@@ -124,3 +124,26 @@ input:focus,textarea:focus,select:focus{border-color:#69b897;box-shadow:0 0 0 3p
 
 /* Citizen notifications and complaint progress timeline */
 .issue-timeline{margin-top:12px;padding:12px 14px;border-left:2px solid var(--accent);background:var(--panel-soft);border-radius:0 10px 10px 0;display:grid;gap:12px}.timeline-event{display:grid;gap:4px;position:relative}.timeline-event:before{content:'';position:absolute;width:7px;height:7px;border-radius:50%;background:var(--accent);left:-18px;top:4px}.timeline-event b{font-size:11px;color:var(--text)}.timeline-event small{font-size:10px;line-height:1.5;color:var(--subtext)}
+
+
+/* Public road closure alerts and municipal publishing form */
+.road-alert-banner{margin:0 0 18px;padding:16px 18px;border:1px solid #e6b75d;background:#fff8e8;border-radius:14px;color:#694b16;display:grid;gap:10px}
+.road-alert-banner-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.road-alert-banner-head>b{font-size:12px}
+.road-alert-banner article{display:grid;gap:4px;padding-top:9px;border-top:1px solid #efdcae;font-size:11px}
+.road-alert-banner article span,.road-alert-banner article small{color:#806a42;line-height:1.5}
+.road-alert-card{border-color:#edcf91}
+.road-alert-card .issue-marker{background:#fff1cf;color:#98651b}
+.m3-closure-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.m3-closure-form label{display:grid;gap:6px;font-size:10px;font-weight:700;color:var(--text)}
+.m3-closure-form input{min-width:0;width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:9px;padding:10px;background:var(--panel-soft);color:var(--text);font:inherit;font-weight:500}
+.m3-closure-form button{justify-self:start;align-self:end}
+.m3-closure-form label:nth-child(3),.m3-closure-form label:nth-child(4){grid-column:span 1}
+.m3-closure-list{margin-top:18px}
+.m3-closure-list h4{font-size:11px;color:var(--text)}
+.m3-closure-list .m3-refresh{margin-top:8px}
+@media(max-width:600px){.m3-closure-form{grid-template-columns:1fr}.m3-closure-form label{grid-column:1!important}.road-alert-banner-head{align-items:flex-start;flex-direction:column}}
+
+
+.cs-ai-review-flag{display:block;margin-top:6px;padding:6px 8px;border-radius:7px;background:#fff3d8;color:#805615;font-size:9px;font-weight:800}
+:root[data-theme="dark"] .cs-ai-review-flag{background:#44351c;color:#f0ce84}

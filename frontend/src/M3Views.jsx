@@ -169,12 +169,36 @@ export function OperationsDashboard({ token }) {
   const [busy, setBusy] = useState({})
   const [message, setMessage] = useState('')
   const [departments, setDepartments] = useState({})
+  const [closures, setClosures] = useState([])
+  const [closureBusy, setClosureBusy] = useState(false)
+  const [closureForm, setClosureForm] = useState({ road_name: '', location: '', reason: 'Road repair work', detour: '', expected_end: '' })
   const load = async () => {
     setError('')
-    try { setData(await api('/admin/operations', token)) }
-    catch (err) { setError(err.message) }
+    try {
+      const [operations, activeClosures] = await Promise.all([api('/admin/operations', token), api('/road-closures', token)])
+      setData(operations)
+      setClosures(activeClosures)
+    } catch (err) { setError(err.message) }
   }
   useEffect(() => { load() }, [token])
+  const publishClosure = async event => {
+    event.preventDefault()
+    setClosureBusy(true); setError(''); setMessage('')
+    try {
+      const payload = { ...closureForm, expected_end: closureForm.expected_end ? new Date(closureForm.expected_end).toISOString() : null }
+      await api('/admin/road-closures', token, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+      setClosureForm({ road_name: '', location: '', reason: 'Road repair work', detour: '', expected_end: '' })
+      setMessage('Road closure alert published for all citizens.')
+      await load()
+    } catch (err) { setError(err.message) }
+    finally { setClosureBusy(false) }
+  }
+  const endClosure = async id => {
+    setClosureBusy(true); setError('')
+    try { await api('/admin/road-closures/' + id + '/close', token, { method: 'PATCH' }); setMessage('Road reopened notice removed from citizen alerts.'); await load() }
+    catch (err) { setError(err.message) }
+    finally { setClosureBusy(false) }
+  }
   const assign = async (id, department) => {
     setBusy(current => ({ ...current, [id]: true }))
     setMessage('')
@@ -200,14 +224,15 @@ export function OperationsDashboard({ token }) {
         <Stat label="HOTSPOT CLUSTERS" value={data.hotspots.length} detail="Coordinate clusters with 2+ reports" />
         <Stat label="TRACKED COMPLAINTS" value={data.items.length} detail="Live complaint records" />
       </div>
+      <section className="m3-panel"><h3>Publish a road closure alert</h3><p className="m3-muted">Warn citizens about road repair or temporary closures. Active alerts appear in every citizen workspace until an administrator marks the road reopened.</p><form className="m3-closure-form" onSubmit={publishClosure}><label>Road / street name<input required minLength="3" value={closureForm.road_name} onChange={e => setClosureForm(v => ({ ...v, road_name: e.target.value }))} placeholder="e.g. Station Road" /></label><label>Affected area / segment<input required minLength="3" value={closureForm.location} onChange={e => setClosureForm(v => ({ ...v, location: e.target.value }))} placeholder="Between landmarks or locality" /></label><label>Reason<input required minLength="5" value={closureForm.reason} onChange={e => setClosureForm(v => ({ ...v, reason: e.target.value }))} /></label><label>Suggested alternative route<input value={closureForm.detour} onChange={e => setClosureForm(v => ({ ...v, detour: e.target.value }))} placeholder="Optional detour guidance" /></label><label>Expected reopening (optional)<input type="datetime-local" value={closureForm.expected_end} onChange={e => setClosureForm(v => ({ ...v, expected_end: e.target.value }))} /></label><button className="m3-refresh" disabled={closureBusy}>{closureBusy ? 'Publishing…' : 'Publish citizen alert'}</button></form>{closures.length > 0 && <div className="m3-closure-list"><h4>Active public alerts ({closures.length})</h4>{closures.map(item => <article className="m3-location-item" key={item.id}><div><b>{item.road_name}</b><small>{item.location} · {item.reason}</small>{item.detour && <small>Suggested route: {item.detour}</small>}<button className="m3-refresh" disabled={closureBusy} onClick={() => endClosure(item.id)}>Mark road reopened</button></div></article>)}</div>}</section>
       <section className="m3-panel"><h3>Response-time policy</h3><p className="m3-muted">High: 24 hours · Medium: 72 hours · Low: 120 hours. Deadlines are measured from complaint creation; resolved complaints are not marked overdue.</p></section>
       <section className="m3-panel"><h3>Geographic hotspots</h3>
         {data.hotspots.length ? data.hotspots.map((spot, index) => <article className="m3-bar-row" key={index}><div className="m3-bar-label"><span>{spot.latitude}, {spot.longitude} · {spot.categories.join(', ')}</span><b>{spot.complaint_count} reports</b></div></article>) : <p className="m3-muted">No coordinate cluster has two or more complaints yet. Hotspots require real complaint map pins; no locations are fabricated.</p>}
       </section>
       <section className="m3-panel"><h3>Department assignment & SLA queue</h3>
         <div className="m3-operations-list">{data.items.map(item => <article className="m3-location-item" key={item.issue_id}>
-          <div><b>CS-{String(item.issue_id).padStart(4,'0')} · {item.title}</b><small>{item.category} · {item.status} · {item.priority} priority</small><small>{item.overdue ? 'OVERDUE' : item.hours_remaining == null ? 'Resolved / deadline unavailable' : item.hours_remaining.toFixed(1) + ' hours remaining'} · {item.department}</small>
-          <div className="m3-actions"><select aria-label={'Department for complaint '+item.issue_id} value={departments[item.issue_id] ?? item.department} onChange={event => setDepartments(current => ({ ...current, [item.issue_id]: event.target.value }))}><option>Roads & Public Works</option><option>Water Supply</option><option>Solid Waste Management</option><option>Electrical Services</option><option>Drainage & Sewerage</option><option>Traffic Management</option><option>General Civic Services</option></select><button className="m3-refresh" disabled={!!busy[item.issue_id]} onClick={() => assign(item.issue_id, departments[item.issue_id] ?? item.department)}>{busy[item.issue_id] ? 'Saving…' : 'Confirm assignment'}</button></div></div>
+          <div><b>CS-{String(item.issue_id).padStart(4,'0')} · {item.title}</b><small>{item.category} · {item.status} · {item.priority} priority</small><small>{item.overdue ? 'OVERDUE' : item.hours_remaining == null ? 'Deadline unavailable' : item.hours_remaining.toFixed(1) + ' hours remaining'} · {item.assigned ? 'Confirmed: ' + item.department : 'Suggested: ' + item.suggested_department + ' · Not confirmed'}</small>
+          <div className="m3-actions"><select aria-label={'Department for complaint '+item.issue_id} value={departments[item.issue_id] ?? (item.assigned ? item.department : item.suggested_department)} onChange={event => setDepartments(current => ({ ...current, [item.issue_id]: event.target.value }))}><option>Roads & Public Works</option><option>Water Supply</option><option>Solid Waste Management</option><option>Electrical Services</option><option>Drainage & Sewerage</option><option>Traffic Management</option><option>General Civic Services</option></select><button className="m3-refresh" disabled={!!busy[item.issue_id]} onClick={() => assign(item.issue_id, departments[item.issue_id] ?? (item.assigned ? item.department : item.suggested_department))}>{busy[item.issue_id] ? 'Saving…' : 'Confirm assignment'}</button></div></div>
         </article>)}</div>
       </section>
     </>}

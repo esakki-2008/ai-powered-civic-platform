@@ -26,6 +26,9 @@ def classify_issue(title, description):
     # High-signal civic terms take precedence over a tiny demo-trained model.
     # This prevents obvious reports (e.g. potholes) being mislabeled as traffic.
     text = f"{title} {description}".lower()
+    meaningful_tokens = re.findall(r"[a-z]{2,}", text)
+    if len(meaningful_tokens) < 3 or len(set(meaningful_tokens)) < 3:
+        return {"category": "Other", "confidence": 0.0, "method": "manual-review", "manual_review": True}
     keyword_rules = [
         ("Water Supply", r"\b(water supply|no water|water pressure|drinking water|water pipeline|tap water)\b"),
         ("Waste Management", r"\b(garbage|rubbish|waste collection|dustbin|litter|dumped waste)\b"),
