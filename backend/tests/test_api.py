@@ -322,3 +322,121 @@ def test_civic_operations_sla_hotspots_assignment_and_private_notifications(clie
         f"/notifications/{matching[0]['id']}/read", headers=other_headers
     )
     assert forbidden_read.status_code == 404
+
+
+def test_insufficient_complaint_text_is_flagged_for_manual_review():
+    result = classify_issue("dfsdgdfg", "asdasdasd")
+    assert result["category"] == "Other"
+    assert result["confidence"] == 0.0
+    assert result["method"] == "manual-review"
+    assert result["manual_review"] is True
+
+
+def test_road_closure_alerts_are_public_to_citizens_and_admin_managed(client):
+    from datetime import datetime, timedelta, timezone
+    from types import SimpleNamespace
+
+    from app.routers import auth
+
+    citizen_token = register_and_login(client, "road-alert-citizen@example.com")
+    headers = {"Authorization": f"Bearer {citizen_token}"}
+    created_issue = client.post(
+        "/issues",
+        headers=headers,
+        data={
+            "title": "Road repair near civic test junction",
+            "description": "A fictional road repair report for road alert API testing.",
+            "category": "Roads",
+            "location": "Civic Test Junction, Dombivli",
+        },
+    )
+    assert created_issue.status_code == 201, created_issue.text
+    owner_id = created_issue.json()["reported_by"]
+
+    # A citizen cannot publish or close municipal road alerts.
+    denied = client.post("/admin/road-closures", headers=headers, json={
+        "road_name": "Test Station Road",
+        "location": "Civic Test Junction, Dombivli",
+        "reason": "Road repair work",
+    })
+    assert denied.status_code == 403
+
+    app.dependency_overrides[auth.get_current_user] = lambda: SimpleNamespace(
+        id=owner_id, role="admin"
+    )
+    try:
+        published = client.post(
+            "/admin/road-closures",
+            headers=headers,
+            json={
+                "road_name": "Test Station Road",
+                "location": "Civic Test Junction to Sample Market, Dombivli",
+                "reason": "Road resurfacing and repair work",
+                "detour": "Use the parallel service road",
+                "expected_end": (datetime.now(timezone.utc) + timedelta(days=1)).isoformat(),
+            },
+        )
+        assert published.status_code == 201, published.text
+        closure_id = published.json()["id"]
+    finally:
+        app.dependency_overrides.pop(auth.get_current_user, None)
+
+    # Every authenticated citizen can see the same active notice.
+    visible = client.get("/road-closures", headers=headers)
+    assert visible.status_code == 200, visible.text
+    assert any(item["id"] == closure_id and item["detour"] == "Use the parallel service road" for item in visible.json())
+
+    app.dependency_overrides[auth.get_current_user] = lambda: SimpleNamespace(
+        id=owner_id, role="admin"
+    )
+    try:
+        closed = client.patch(
+            f"/admin/road-closures/{closure_id}/close",
+            headers=headers,
+        )
+        assert closed.status_code == 200, closed.text
+        assert closed.json()["is_active"] is False
+    finally:
+        app.dependency_overrides.pop(auth.get_current_user, None)
+
+    visible_after_reopening = client.get("/road-closures", headers=headers)
+    assert visible_after_reopening.status_code == 200
+    assert all(item["id"] != closure_id for item in visible_after_reopening.json())
+
+
+def test_operations_queue_excludes_resolved_complaints(client):
+    from types import SimpleNamespace
+
+    from app.routers import auth
+
+    citizen_token = register_and_login(client, "resolved-queue-citizen@example.com")
+    headers = {"Authorization": f"Bearer {citizen_token}"}
+    created = client.post(
+        "/issues",
+        headers=headers,
+        data={
+            "title": "Drainage repair near sample lane",
+            "description": "A fictional drainage issue for operations queue testing.",
+            "category": "Drainage",
+            "location": "Sample Lane, Dombivli",
+        },
+    )
+    assert created.status_code == 201, created.text
+    issue_id = created.json()["id"]
+    owner_id = created.json()["reported_by"]
+
+    app.dependency_overrides[auth.get_current_user] = lambda: SimpleNamespace(
+        id=owner_id, role="admin"
+    )
+    try:
+        resolved = client.patch(
+            f"/admin/issues/{issue_id}/status",
+            headers=headers,
+            json={"status": "Resolved", "note": "Test resolution"},
+        )
+        assert resolved.status_code == 200, resolved.text
+        operations = client.get("/admin/operations", headers=headers)
+        assert operations.status_code == 200, operations.text
+        assert all(item["issue_id"] != issue_id for item in operations.json()["items"])
+    finally:
+        app.dependency_overrides.pop(auth.get_current_user, None)
