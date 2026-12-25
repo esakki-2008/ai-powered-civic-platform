@@ -1,5 +1,5 @@
 ﻿import { useEffect, useState } from 'react'
-import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet'
+import { MapContainer, TileLayer, Marker, Popup, useMapEvents } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 
@@ -12,6 +12,26 @@ async function api(path, token) {
   const data = await response.json().catch(() => ({}))
   if (!response.ok) throw new Error(data.detail || `Request failed (${response.status})`)
   return data
+}
+
+
+function LocationClickHandler({ onSelect }) {
+  useMapEvents({ click(event) { onSelect({ latitude: Number(event.latlng.lat.toFixed(6)), longitude: Number(event.latlng.lng.toFixed(6)) }) } })
+  return null
+}
+
+export function LocationPicker({ value, onChange }) {
+  const center = value && value.latitude != null && value.longitude != null ? [value.latitude, value.longitude] : [19.2183, 73.0867]
+  return <div className="m3-location-picker">
+    <p className="m3-muted">Click the map to pin the exact complaint location. Click again to move the pin.</p>
+    <MapContainer center={center} zoom={14} scrollWheelZoom className="civic-location-picker-map">
+      <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+      <LocationClickHandler onSelect={onChange} />
+      {value && value.latitude != null && value.longitude != null && <Marker position={[value.latitude, value.longitude]}><Popup>Selected complaint location</Popup></Marker>}
+    </MapContainer>
+    <div className="m3-selected-coordinates">{value ? ('Selected: ' + value.latitude + ', ' + value.longitude) : 'No map location selected yet.'}</div>
+    {value && <button type="button" className="m3-clear-location" onClick={() => onChange(null)}>Clear selected location</button>}
+  </div>
 }
 
 function Stat({ label, value, detail }) {
@@ -76,6 +96,7 @@ export function AnalyticsDashboard({ token }) {
 
 export function CivicMap({ issues }) {
   const center = [19.2183, 73.0867]
+  const mappedIssues = issues.filter(issue => issue.latitude != null && issue.longitude != null && Number.isFinite(Number(issue.latitude)) && Number.isFinite(Number(issue.longitude)))
 
   return (
     <div className="m3-page">
@@ -89,19 +110,18 @@ export function CivicMap({ issues }) {
               attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
               url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
             />
-            <Marker position={center}>
-              <Popup>Dombivli area overview. Exact complaint coordinates are not yet stored.</Popup>
-            </Marker>
+            {mappedIssues.length === 0 && <Marker position={center}><Popup>Dombivli area reference. No complaints have verified map coordinates yet.</Popup></Marker>}
+            {mappedIssues.map(issue => <Marker key={issue.id} position={[Number(issue.latitude), Number(issue.longitude)]}><Popup><b>CS-{String(issue.id).padStart(4, '0')} · {issue.title}</b><br />{issue.category} · {issue.status}<br />{issue.location}</Popup></Marker>)}
           </MapContainer>
-          <p className="m3-map-note">Area-level reference only. The marker identifies the Dombivli map centre, not an individual complaint location.</p>
+          <p className="m3-map-note">{mappedIssues.length ? (mappedIssues.length + ' complaint location(s) plotted from saved coordinates.') : 'No complaints have verified coordinates yet. New reports can add their exact location using the map picker.'}</p>
         </section>
         <section className="m3-panel m3-location-list">
-          <h3>Reported locations ({issues.length})</h3>
+          <h3>Reported locations ({issues.length}) · {mappedIssues.length} mapped</h3>
           {issues.length === 0 ? <p className="m3-muted">No complaints available.</p> :
             issues.map(issue => (
               <article className="m3-location-item" key={issue.id}>
                 <span className="m3-location-dot" />
-                <div><b>CS-{String(issue.id).padStart(4, '0')} · {issue.title}</b><small>{issue.location}</small><small>{issue.category} · {issue.status}</small></div>
+                <div><b>CS-{String(issue.id).padStart(4, '0')} · {issue.title}</b><small>{issue.location}</small><small>{issue.category} · {issue.status}</small>{issue.latitude != null && issue.longitude != null ? <small>📍 {issue.latitude}, {issue.longitude}</small> : <small className="m3-muted">Location pin not provided</small>}</div>
               </article>
             ))}
         </section>
