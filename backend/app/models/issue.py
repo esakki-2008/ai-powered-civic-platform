@@ -1,4 +1,4 @@
-from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.sql import func
 from app.database import Base
 
@@ -9,6 +9,8 @@ class CivicIssue(Base):
     description = Column(Text, nullable=False)
     category = Column(String(60), nullable=False)
     location = Column(String(255), nullable=False)
+    latitude = Column(Float, nullable=True)
+    longitude = Column(Float, nullable=True)
     status = Column(String(30), nullable=False, default="Submitted")
     image_path = Column(String(500), nullable=True)
     reported_by = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
