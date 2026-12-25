@@ -110,3 +110,43 @@ def test_issue_coordinates_must_be_valid_pair(client):
         },
     )
     assert response.status_code == 422
+
+
+def test_ai_analysis_classifies_scores_and_detects_duplicate(client):
+    token = register_and_login(client, "ai-analysis-test@example.com")
+    headers = {"Authorization": f"Bearer {token}"}
+    first = client.post(
+        "/issues", headers=headers,
+        data={
+            "title": "Large pothole near test station",
+            "description": "A large pothole is damaging the road surface and may cause accidents for two-wheeler riders.",
+            "category": "Other",
+            "location": "Fictional Test Station, Dombivli",
+        },
+    )
+    second = client.post(
+        "/issues", headers=headers,
+        data={
+            "title": "Large pothole near test station",
+            "description": "A large pothole is damaging the road surface and may cause accidents for two-wheeler riders.",
+            "category": "Other",
+            "location": "Fictional Test Station, Dombivli",
+        },
+    )
+    assert first.status_code == 201, first.text
+    assert second.status_code == 201, second.text
+
+    analyzed = client.post(f"/ai/analyze/{second.json()['id']}", headers=headers)
+    assert analyzed.status_code == 200, analyzed.text
+    result = analyzed.json()
+    assert result["classification"]["category"] == "Roads"
+    assert 0 <= result["classification"]["confidence"] <= 1
+    assert result["priority"]["level"] in {"Low", "Medium", "High"}
+    assert 0 <= result["priority"]["score"] <= 100
+    assert result["duplicate"]["issue_id"] == first.json()["id"]
+    assert result["summary"]
+
+    saved = client.get(f"/ai/analysis/{second.json()['id']}", headers=headers)
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["predicted_category"] == "Roads"
+    assert saved.json()["duplicate_of_id"] == first.json()["id"]
