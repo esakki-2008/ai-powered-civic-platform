@@ -62,7 +62,7 @@ def operations_overview(admin: User = Depends(require_admin), db: Session = Depe
             "hours_remaining": round((due-now).total_seconds()/3600, 1) if due and not resolved else None,
             "latitude": issue.latitude, "longitude": issue.longitude,
         })
-    # Simple coordinate grid clustering: 300m cells, no external map/AI service.
+    # Deterministic coordinate-grid clustering (roughly 100m latitude bands); no external map/AI service.
     clusters = defaultdict(list)
     for row in rows:
         if row["latitude"] is not None and row["longitude"] is not None:
