@@ -64,6 +64,9 @@ Add genuine screenshots from the running application:
 - [ ] AI Insights dashboard showing current analytics.
 - [ ] Bulk analysis result notice after clicking **Analyse pending**.
 - [ ] Dashboard after refresh showing saved analyses and updated counts.
+- [ ] Admin Operations page showing the published test road-closure alert.
+- [ ] Citizen workspace showing the active road-closure alert and suggested route.
+- [ ] Citizen workspace after reopening, showing that the active alert has disappeared.
 
 Attach the actual screenshots captured from the local application; this report does not embed or fabricate screenshot evidence.
 
