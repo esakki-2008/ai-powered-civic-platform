@@ -43,3 +43,158 @@
 
 /* Admin AI analysis workflow */
 .cs-ai-button{border:1px solid #238c70;background:#e9f7f1;color:#14785f;border-radius:7px;padding:7px 10px;font:700 10px 'DM Sans';cursor:pointer;white-space:nowrap}.cs-ai-button:disabled{opacity:.6;cursor:wait}.cs-ai-result{display:grid;gap:5px;min-width:145px;max-width:230px;white-space:normal}.cs-ai-result small{font-size:9px;line-height:1.4;color:#718097}.cs-ai-result .cs-priority{white-space:nowrap}.cs-priority-high i{background:#dc625d}.cs-ai-duplicate{color:#c27b24!important;font-weight:700}.dark .cs-ai-button{background:#143b32;border-color:#26745e;color:#9be0c6}.dark .cs-ai-result small{color:#a5b3c7}
+
+
+/* Mobile workspace and AI insights layout correction */
+@media (max-width: 760px) {
+  .cs-shell {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    overflow-x: clip;
+  }
+  .cs-sidebar {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+    height: auto;
+    padding: 12px 14px 10px;
+    display: block;
+    flex: 0 0 auto;
+  }
+  .cs-brand {
+    padding: 0 2px 12px;
+  }
+  .cs-brand > div:last-child {
+    display: block;
+    font-size: inherit;
+  }
+  .cs-workspace-label,
+  .cs-sidebar-bottom {
+    display: none;
+  }
+  .cs-sidebar nav {
+    display: flex;
+    gap: 6px;
+    width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding: 2px 0 4px;
+    scrollbar-width: thin;
+  }
+  .cs-nav-item,
+  .cs-nav-item:not(.active) {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 7px;
+    width: auto;
+    padding: 9px 10px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .cs-nav-item > span {
+    width: auto;
+    font-size: 14px;
+  }
+  .cs-nav-item i {
+    display: inline-block;
+    margin-left: 2px;
+  }
+  .cs-main {
+    width: 100%;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  .cs-topbar {
+    width: 100%;
+    min-width: 0;
+    padding: 0 14px;
+    gap: 8px;
+  }
+  .cs-top-actions {
+    min-width: 0;
+    gap: 8px;
+  }
+  .cs-content {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    padding: 20px 14px 18px;
+  }
+  .cs-heading-row,
+  .m3-page,
+  .m3-heading,
+  .m3-actions,
+  .m3-stats,
+  .m3-grid,
+  .m3-stat,
+  .m3-panel {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .m3-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    width: 100%;
+  }
+  .m3-heading h2 {
+    font-size: clamp(19px, 5vw, 23px);
+    overflow-wrap: anywhere;
+  }
+  .m3-heading p {
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .m3-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .m3-actions button {
+    min-width: 0;
+    white-space: normal;
+  }
+  .m3-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+    width: 100%;
+  }
+  .m3-stat {
+    padding: 13px 12px;
+    overflow-wrap: anywhere;
+  }
+  .m3-stat span {
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+  .m3-stat strong {
+    font-size: clamp(22px, 6vw, 29px);
+  }
+  .m3-grid {
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+  }
+  .m3-insight-callout p {
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 390px) {
+  .cs-content {
+    padding-left: 11px;
+    padding-right: 11px;
+  }
+  .cs-topbar {
+    padding-left: 11px;
+    padding-right: 11px;
+  }
+  .cs-nav-item,
+  .cs-nav-item:not(.active) {
+    padding: 8px 9px;
+    font-size: 10px;
+  }
+  .m3-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
