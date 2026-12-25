@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { AnalyticsDashboard, CivicMap } from './M3Views'
+import { AnalyticsDashboard, CivicMap, LocationPicker } from './M3Views'
 import CivicSenseAdminDashboard from './components/CivicSenseAdminDashboard'
 
 const API = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
@@ -28,7 +28,7 @@ export default function App() {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('All')
   const [form, setForm] = useState({ full_name: '', email: '', password: '' })
-  const [report, setReport] = useState({ title: '', description: '', category: 'Roads', location: '' })
+  const [report, setReport] = useState({ title: '', description: '', category: 'Roads', location: '', latitude: null, longitude: null })
   const [image, setImage] = useState(null)
   const [preview, setPreview] = useState('')
   const [theme, setTheme] = useState(() => localStorage.getItem('civicsense_theme') || 'dark')
@@ -114,11 +114,11 @@ export default function App() {
     event.preventDefault(); setBusy(true); setError(''); setMessage('')
     try {
       const body = new FormData()
-      Object.entries(report).forEach(([key, value]) => body.append(key, value))
+      Object.entries(report).forEach(([key, value]) => { if (value !== null && value !== undefined && value !== '') body.append(key, String(value)) })
       if (image) body.append('image', image)
       const created = await request('/issues', { method: 'POST', body }, token)
       setMessage(`Complaint CS-${String(created.id).padStart(4, '0')} submitted successfully.`)
-      setReport({ title: '', description: '', category: 'Roads', location: '' }); setImage(null)
+      setReport({ title: '', description: '', category: 'Roads', location: '', latitude: null, longitude: null }); setImage(null)
       await loadDashboard(); setView('overview')
     } catch (err) { setError(err.message) } finally { setBusy(false) }
   }
@@ -199,6 +199,7 @@ export default function App() {
             <label className="field-full">Issue title<input required minLength="5" maxLength="200" value={report.title} onChange={e => setReport({ ...report, title: e.target.value })} placeholder="e.g. Pothole near the community park" /></label>
             <label>Issue category<select value={report.category} onChange={e => setReport({ ...report, category: e.target.value })}>{categories.map(item => <option key={item}>{item}</option>)}</select></label>
             <label>Area / landmark<input required minLength="3" value={report.location} onChange={e => setReport({ ...report, location: e.target.value })} placeholder="Street, landmark, neighbourhood" /></label>
+            <div className="field-full"><label>Pin exact location on map <span>· Optional, recommended</span></label><LocationPicker value={report.latitude == null ? null : { latitude: report.latitude, longitude: report.longitude }} onChange={point => setReport(current => ({ ...current, latitude: point?.latitude ?? null, longitude: point?.longitude ?? null }))} /></div>
             <label className="field-full">Describe the issue<textarea required minLength="10" maxLength="5000" rows="4" value={report.description} onChange={e => setReport({ ...report, description: e.target.value })} placeholder="What happened? Where exactly? How does it affect the community?" /></label>
             <div className="field-full upload-zone"><div className="upload-symbol">↥</div><div><b>Add photo evidence <span>· Optional</span></b><small>JPEG, PNG or WEBP · Maximum 5 MB</small>{image && <small className="selected-file">Selected: {image.name}</small>}</div><label className="upload-button">Browse files<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => setImage(e.target.files?.[0] || null)} /></label>{preview && <img className="upload-preview" src={preview} alt="Selected complaint preview" />}</div>
             <div className="field-full form-footer"><span>◈ Your report will be linked to your account.</span><button className="primary-button" disabled={busy}>{busy ? 'Submitting…' : 'Submit report ↗'}</button></div>
