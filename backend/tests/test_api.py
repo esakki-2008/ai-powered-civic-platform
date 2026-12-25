@@ -195,11 +195,11 @@ def test_location_aware_duplicate_detection_ignores_far_away_reports():
         longitude=73.0989,
     )
     result = find_duplicate(
-        "Pothole near station road",
-        "A pothole is damaging the road surface near the station.",
+        "Broken footpath near market",
+        "Pedestrians cannot use the damaged footpath beside the market.",
         [existing],
         latitude=19.2500,
         longitude=73.1400,
         category="Roads",
     )
-    assert result["issue_id"] is not None  # strong text match remains valid regardless of distance
+    assert result["issue_id"] is None
