@@ -2,9 +2,9 @@ name: CivicSense CI
 
 on:
   push:
-    branches: [main, milestone-2-core-platform]
+    branches: [main, milestone-2-core-platform, milestone-3-ai-analytics]
   pull_request:
-    branches: [main]
+    branches: [main, milestone-3-ai-analytics]
 
 jobs:
   backend-tests:
