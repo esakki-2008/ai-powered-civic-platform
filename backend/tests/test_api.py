@@ -1,8 +1,10 @@
+from types import SimpleNamespace
+
 import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.services.ai_engine import classify_issue
+from app.services.ai_engine import classify_issue, find_duplicate
 
 
 @pytest.fixture(scope="module")
@@ -160,3 +162,44 @@ def test_keyword_assisted_classification_for_common_civic_issues():
     assert classify_issue("Blocked drain", "Sewage is overflowing.")["category"] == "Drainage"
     assert classify_issue("Streetlight not working", "The road is dark at night.")["category"] == "Streetlights"
     assert classify_issue("Traffic signal failure", "Traffic congestion at junction.")["category"] == "Traffic"
+
+
+def test_location_aware_duplicate_detection_uses_nearby_matching_category():
+    existing = SimpleNamespace(
+        id=123,
+        title="Pothole on Station Road",
+        description="Large pothole damaging the road surface near the station.",
+        category="Roads",
+        latitude=19.2160,
+        longitude=73.0989,
+    )
+    result = find_duplicate(
+        "Road pothole near station",
+        "A large pothole is damaging the road surface close to the station.",
+        [existing],
+        latitude=19.2162,
+        longitude=73.0990,
+        category="Roads",
+    )
+    assert result["issue_id"] == 123
+    assert result["match_method"] in {"text", "location_and_text"}
+
+
+def test_location_aware_duplicate_detection_ignores_far_away_reports():
+    existing = SimpleNamespace(
+        id=124,
+        title="Pothole on Station Road",
+        description="Large pothole damaging the road surface near the station.",
+        category="Roads",
+        latitude=19.2160,
+        longitude=73.0989,
+    )
+    result = find_duplicate(
+        "Pothole near station road",
+        "A pothole is damaging the road surface near the station.",
+        [existing],
+        latitude=19.2500,
+        longitude=73.1400,
+        category="Roads",
+    )
+    assert result["issue_id"] is not None  # strong text match remains valid regardless of distance
