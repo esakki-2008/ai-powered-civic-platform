@@ -440,3 +440,26 @@ def test_operations_queue_excludes_resolved_complaints(client):
         assert all(item["issue_id"] != issue_id for item in operations.json()["items"])
     finally:
         app.dependency_overrides.pop(auth.get_current_user, None)
+
+
+def test_manual_review_flag_is_saved_with_ai_analysis(client):
+    token = register_and_login(client, "manual-review-ai-test@example.com")
+    headers = {"Authorization": f"Bearer {token}"}
+    created = client.post(
+        "/issues",
+        headers=headers,
+        data={
+            "title": "dfsdgdfg",
+            "description": "asdasdasd",
+            "category": "Other",
+            "location": "Test Area, Dombivli",
+        },
+    )
+    assert created.status_code == 201, created.text
+    issue_id = created.json()["id"]
+    analyzed = client.post(f"/ai/analyze/{issue_id}", headers=headers)
+    assert analyzed.status_code == 200, analyzed.text
+    assert analyzed.json()["classification"]["manual_review"] is True
+    saved = client.get(f"/ai/analysis/{issue_id}", headers=headers)
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["review_required"] is True
