@@ -287,7 +287,7 @@ def test_civic_operations_sla_hotspots_assignment_and_private_notifications(clie
         overview = client.get("/admin/operations", headers=citizen_headers)
         assert overview.status_code == 200, overview.text
         payload = overview.json()
-        assert any(item["issue_id"] == issue_ids[0] and item["department"] == "Roads & Public Works" for item in payload["items"])
+        assert any(item["issue_id"] == issue_ids[0] and item["department"] == "Not confirmed" and item["suggested_department"] == "Roads & Public Works" for item in payload["items"])
         assert any(set(spot["issue_ids"]) >= set(issue_ids) for spot in payload["hotspots"])
 
         assigned = client.patch(
