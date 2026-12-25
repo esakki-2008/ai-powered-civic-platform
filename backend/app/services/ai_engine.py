@@ -23,10 +23,24 @@ CLASSIFIER = LogisticRegression(max_iter=1000, class_weight="balanced", random_s
 CLASSIFIER.fit(VECTORIZER.fit_transform(texts), labels)
 
 def classify_issue(title, description):
+    # High-signal civic terms take precedence over a tiny demo-trained model.
+    # This prevents obvious reports (e.g. potholes) being mislabeled as traffic.
+    text = f"{title} {description}".lower()
+    keyword_rules = [
+        ("Water Supply", r"\b(water supply|no water|water pressure|drinking water|water pipeline|tap water)\b"),
+        ("Waste Management", r"\b(garbage|rubbish|waste collection|dustbin|litter|dumped waste)\b"),
+        ("Streetlights", r"\b(street ?lights?|street lamps?|streetlight|dark road|no lights)\b"),
+        ("Drainage", r"\b(drain(age)?|sewage|waterlogging|water logging|blocked sewer)\b"),
+        ("Roads", r"\b(potholes?|road surface|damaged road|broken road|footpath|road cracks?)\b"),
+        ("Traffic", r"\b(traffic jam|traffic congestion|signal not working|traffic signal|vehicles blocking)\b"),
+    ]
+    for category, pattern in keyword_rules:
+        if re.search(pattern, text):
+            return {"category": category, "confidence": 0.85, "method": "keyword-assisted"}
     features = VECTORIZER.transform([f"{title}. {description}"])
     probabilities = CLASSIFIER.predict_proba(features)[0]
     index = probabilities.argmax()
-    return {"category": CLASSIFIER.classes_[index], "confidence": round(float(probabilities[index]), 4)}
+    return {"category": CLASSIFIER.classes_[index], "confidence": round(float(probabilities[index]), 4), "method": "tfidf-logistic-regression"}
 
 def calculate_priority(title, description):
     text = f"{title} {description}".lower()
