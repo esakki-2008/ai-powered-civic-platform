@@ -118,3 +118,5 @@ input:focus,textarea:focus,select:focus{border-color:#69b897;box-shadow:0 0 0 3p
 .m3-insight-callout h3{margin:0 0 7px;font:700 13px Manrope;color:var(--text)}
 .m3-insight-callout p{margin:0;color:var(--subtext);font-size:11px;line-height:1.65}
 .m3-insight-callout strong{color:var(--text)}
+
+.m3-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.m3-bulk-action{background:var(--accent);color:white;border-color:var(--accent)}.m3-actions button:disabled{opacity:.55;cursor:not-allowed}.m3-success{padding:10px 12px;border-radius:10px;background:var(--soft);color:var(--text);font-size:11px}
