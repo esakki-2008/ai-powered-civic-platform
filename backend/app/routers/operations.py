@@ -76,7 +76,8 @@ def operations_overview(admin: User = Depends(require_admin), db: Session = Depe
         rows.append({
             "issue_id": issue.id, "title": issue.title, "category": issue.category,
             "status": issue.status, "priority": priority,
-            "department": issue.assigned_department or DEPARTMENT_BY_CATEGORY.get(issue.category, "General Civic Services"),
+            "department": issue.assigned_department or "Not confirmed",
+            "suggested_department": DEPARTMENT_BY_CATEGORY.get(issue.category, "General Civic Services"),
             "assigned": bool(issue.assigned_department),
             "due_at": due.isoformat() if due else None, "overdue": overdue,
             "hours_remaining": round((due-now).total_seconds()/3600, 1) if due and not resolved else None,
