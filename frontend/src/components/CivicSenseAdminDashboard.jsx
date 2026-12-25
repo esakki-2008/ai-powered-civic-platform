@@ -122,7 +122,7 @@ export default function CivicSenseAdminDashboard({ profile, issues, token, onUpd
       <div className="cs-content">
         <div className="cs-heading-row"><div><div className="cs-eyebrow">{new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).toUpperCase()}</div><h1>{active === 'Overview' ? `Good day, ${firstName}` : active}</h1><p>{active === 'Overview' ? 'Here is the live status of civic reports across your community.' : 'Review community reports and coordinate faster civic action.'}</p></div></div>
         {notice && <div className="cs-notice" role="status">{notice}<button onClick={() => setNotice('')}>×</button></div>}
-        {active === 'Civic map' ? <CivicMap issues={issues} /> : active === 'AI insights' ? <AnalyticsDashboard token={token} /> : <>
+        {active === 'Civic map' ? <CivicMap issues={issues} /> : active === 'AI insights' ? <AnalyticsDashboard token={token} /> : active === 'Operations' ? <OperationsDashboard token={token} /> : <>
           <div className="cs-metrics">
             <article className="cs-metric"><div className="cs-metric-top"><span>Total complaints</span><span className="cs-metric-icon blue">▤</span></div><strong>{total.toLocaleString()}</strong><small>Live records in the complaint database</small></article>
             <article className="cs-metric"><div className="cs-metric-top"><span>Awaiting action</span><span className="cs-metric-icon amber">◷</span></div><strong>{awaiting.toLocaleString()}</strong><small>Submitted, review or in progress</small></article>
