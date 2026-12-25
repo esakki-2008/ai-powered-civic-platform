@@ -20,7 +20,7 @@ def analyze_issue(issue_id: int, current_user: User = Depends(get_current_user),
     classification = classify_issue(issue.title, issue.description)
     priority = calculate_priority(issue.title, issue.description)
     others = db.query(CivicIssue).filter(CivicIssue.id != issue.id).all()
-    duplicate = find_duplicate(issue.title, issue.description, others)
+    duplicate = find_duplicate(issue.title, issue.description, others, latitude=issue.latitude, longitude=issue.longitude, category=issue.category)
 
     analysis = db.query(AIAnalysis).filter(AIAnalysis.issue_id == issue.id).first()
     if analysis is None:
