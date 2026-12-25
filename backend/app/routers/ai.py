@@ -34,6 +34,7 @@ def analyze_issue(issue_id: int, current_user: User = Depends(get_current_user),
     analysis.duplicate_of_id = duplicate["issue_id"]
     analysis.duplicate_similarity = duplicate["similarity"]
     analysis.summary = create_summary(issue.title, issue.description)
+    analysis.review_required = bool(classification.get("manual_review", False))
 
     db.commit()
     db.refresh(analysis)
@@ -44,6 +45,7 @@ def analyze_issue(issue_id: int, current_user: User = Depends(get_current_user),
         "priority": priority,
         "duplicate": duplicate,
         "summary": analysis.summary,
+        "review_required": analysis.review_required,
         "note": "AI-generated suggestions. Administrator verification is required."
     }
 
@@ -67,7 +69,8 @@ def get_analysis(issue_id: int, current_user: User = Depends(get_current_user), 
         "priority_level": analysis.priority_level,
         "duplicate_of_id": analysis.duplicate_of_id,
         "duplicate_similarity": analysis.duplicate_similarity,
-        "summary": analysis.summary
+        "summary": analysis.summary,
+        "review_required": analysis.review_required,
     }
 
 
@@ -96,6 +99,7 @@ def analyze_pending(current_user: User = Depends(get_current_user), db: Session 
             duplicate_of_id=duplicate["issue_id"],
             duplicate_similarity=duplicate["similarity"],
             summary=create_summary(issue.title, issue.description),
+            review_required=bool(classification.get("manual_review", False)),
         )
         db.add(analysis)
         completed.append(issue.id)
