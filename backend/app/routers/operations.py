@@ -129,10 +129,13 @@ def mark_notification_read(notification_id: int, current_user: User = Depends(ge
 
 
 def _closure_payload(item):
+    expected_end = item.expected_end
+    if expected_end and expected_end.tzinfo is None:
+        expected_end = expected_end.replace(tzinfo=timezone.utc)
     return {
         "id": item.id, "road_name": item.road_name, "location": item.location,
         "reason": item.reason, "detour": item.detour, "latitude": item.latitude,
-        "longitude": item.longitude, "expected_end": item.expected_end.isoformat() if item.expected_end else None,
+        "longitude": item.longitude, "expected_end": expected_end.isoformat() if expected_end else None,
         "is_active": item.is_active, "created_at": item.created_at.isoformat() if item.created_at else None,
     }
 
