@@ -69,6 +69,18 @@ Attach the actual screenshots captured from the local application; this report d
 
 Do not create synthetic screenshots or claim a manual test was completed unless it was actually run.
 
+### Road-closure alert lifecycle — local manual verification (25 December 2026)
+
+The road-closure workflow introduced in PR #16 was exercised locally using the municipal demo-admin account and the test citizen account.
+
+- The administrator published a test alert for **Manpada Road**, affected area **Manpada, Dombivli East**, reason **Road repair and resurfacing work**.
+- The admin Operations page confirmed the success message, **“Road closure alert published for all citizens,”** and displayed the alert under **Active public alerts (1)**.
+- The citizen Overview displayed the active-road-closures banner with the road name, affected area, reason, and suggested alternative route. The citizen navigation displayed **Road alerts (1)**.
+- The administrator then used **Mark road reopened**. On returning to the citizen workspace, the active-closure banner was no longer displayed and the Road alerts navigation no longer showed an active-alert count.
+- This verifies the publish → citizen visibility → reopen → citizen removal lifecycle in the local application.
+
+The alert was a deliberately entered test notice. Its road-work details and suggested route were not independently verified as a real municipal closure or validated navigation advice. The feature is an administrator-published notice system; it is not a live traffic feed or automatic route planner.
+
 ## 4. What happened when tested
 
 Automated CI completed successfully for the frontend production build and backend test suite on PR #11. Regression tests verify authorization, persisted analysis, and idempotent bulk processing.
