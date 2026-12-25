@@ -3,7 +3,7 @@
 **Project:** CivicSense AI — AI-Powered Civic Issue Reporting and Intelligence Platform  
 **Research area:** Dombivli and Kalyan-Dombivli  
 **Platform:** Responsive web application  
-**Status:** Implementation and automated validation completed; capture final local screenshots before submission.
+**Status:** Implementation, automated validation, and local bulk-analysis/persistence checks completed; attach genuine screenshots before submission.
 
 ## 1. Milestone summary
 
@@ -51,7 +51,10 @@ Earlier feature changes also added tests for coordinate validation/persistence, 
 
 ### Manual checks reported during development
 - Complaint CS-0008, “Pothole near Dombivli East,” was saved with coordinates 19.216034, 73.098939; the admin map displayed one mapped complaint.
-- The admin analytics dashboard was observed with eight total complaints, three analysed and five awaiting analysis at that time. It also showed seven active complaints, one resolved complaint, one possible duplicate, and two high-priority complaints. These are point-in-time observations, not fixed expected totals.
+- Before bulk analysis, the admin dashboard showed eight total complaints, three analysed, and five awaiting analysis.
+- The administrator ran **Analyse 5 pending**. The application reported: “AI analysis completed for 5 pending complaint(s).”
+- After processing, the dashboard showed eight analysed and zero awaiting analysis. The possible-duplicate count changed from one to three; high priority remained two. The priority distribution after analysis was two high, zero medium, and six low.
+- After a browser refresh, the dashboard still showed eight analysed and zero awaiting analysis, confirming that the results persisted across refresh. These are point-in-time observations from the local test dataset, not fixed expected totals.
 
 ### Final local evidence to capture before submission
 Add genuine screenshots from the running application:
@@ -62,21 +65,24 @@ Add genuine screenshots from the running application:
 - [ ] Bulk analysis result notice after clicking **Analyse pending**.
 - [ ] Dashboard after refresh showing saved analyses and updated counts.
 
+Attach the actual screenshots captured from the local application; this report does not embed or fabricate screenshot evidence.
+
 Do not create synthetic screenshots or claim a manual test was completed unless it was actually run.
 
 ## 4. What happened when tested
 
 Automated CI completed successfully for the frontend production build and backend test suite on PR #11. Regression tests verify authorization, persisted analysis, and idempotent bulk processing.
 
-The project was also manually exercised during development: a geolocated pothole complaint appeared on the admin map, and the AI Insights dashboard displayed live complaint and analysis counts. Run the latest pulled code locally and record the actual bulk-analysis result below.
+The project was also manually exercised locally on 25 December 2026. A geolocated pothole complaint appeared on the admin map. The bulk-analysis workflow processed five pending complaints, and the refreshed dashboard continued to show all eight complaints analysed.
 
-**Local bulk-analysis test record (complete after running):**
-- Date:
-- Number of pending complaints before:
-- Number analysed:
-- Number remaining pending:
-- Second run result:
-- Any issues observed:
+**Local bulk-analysis test record:**
+- Date: 25 December 2026
+- Pending complaints before: 5
+- Number analysed in this run: 5
+- Remaining pending after run: 0
+- Refresh/persistence check: passed; dashboard remained at 8 analysed and 0 pending after refresh.
+- Second manual bulk run: not separately performed. Automated regression tests cover the repeated-run behavior and verify that saved analyses are skipped.
+- Issues observed: none reported during this test.
 
 ## 5. Learning and next steps
 
