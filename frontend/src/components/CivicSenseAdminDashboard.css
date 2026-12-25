@@ -40,3 +40,6 @@
 .cs-empty{padding:22px;text-align:center;color:#8b98a9;font-size:11px}
 .dark .cs-status-summary>div,.dark .cs-status-summary b{color:#d5e0ef}
 .dark .cs-summary-track,.dark .cs-category-track{background:#2b394d}
+
+/* Admin AI analysis workflow */
+.cs-ai-button{border:1px solid #238c70;background:#e9f7f1;color:#14785f;border-radius:7px;padding:7px 10px;font:700 10px 'DM Sans';cursor:pointer;white-space:nowrap}.cs-ai-button:disabled{opacity:.6;cursor:wait}.cs-ai-result{display:grid;gap:5px;min-width:145px;max-width:230px;white-space:normal}.cs-ai-result small{font-size:9px;line-height:1.4;color:#718097}.cs-ai-result .cs-priority{white-space:nowrap}.cs-priority-high i{background:#dc625d}.cs-ai-duplicate{color:#c27b24!important;font-weight:700}.dark .cs-ai-button{background:#143b32;border-color:#26745e;color:#9be0c6}.dark .cs-ai-result small{color:#a5b3c7}
