@@ -249,3 +249,65 @@ def test_bulk_ai_analysis_is_admin_only_and_skips_saved_results(client):
         assert second_run.json()["issue_ids"] == []
     finally:
         app.dependency_overrides.pop(auth.get_current_user, None)
+
+
+def test_civic_operations_sla_hotspots_assignment_and_private_notifications(client):
+    from types import SimpleNamespace
+
+    from app.routers import auth
+
+    citizen_token = register_and_login(client, "operations-citizen@example.com")
+    citizen_headers = {"Authorization": f"Bearer {citizen_token}"}
+    issue_ids = []
+    for title in ("Pothole near civic test park", "Road damage near civic test park"):
+        created = client.post(
+            "/issues",
+            headers=citizen_headers,
+            data={
+                "title": title,
+                "description": "A fictional road issue used to validate civic operations.",
+                "category": "Roads",
+                "location": "Civic Test Park, Dombivli",
+                "latitude": "19.2183",
+                "longitude": "73.0867",
+            },
+        )
+        assert created.status_code == 201, created.text
+        issue_ids.append(created.json()["id"])
+    owner_id = created.json()["reported_by"]
+
+    # Citizens cannot access the municipal operations workspace.
+    denied = client.get("/admin/operations", headers=citizen_headers)
+    assert denied.status_code == 403
+
+    app.dependency_overrides[auth.get_current_user] = lambda: SimpleNamespace(
+        id=owner_id, role="admin"
+    )
+    try:
+        overview = client.get("/admin/operations", headers=citizen_headers)
+        assert overview.status_code == 200, overview.text
+        payload = overview.json()
+        assert any(item["issue_id"] == issue_ids[0] and item["department"] == "Roads & Public Works" for item in payload["items"])
+        assert any(set(spot["issue_ids"]) >= set(issue_ids) for spot in payload["hotspots"])
+
+        assigned = client.patch(
+            f"/admin/issues/{issue_ids[0]}/assignment",
+            headers=citizen_headers,
+            json={"department": "Roads & Public Works", "note": "Assigned for test validation"},
+        )
+        assert assigned.status_code == 200, assigned.text
+        assert assigned.json()["department"] == "Roads & Public Works"
+    finally:
+        app.dependency_overrides.pop(auth.get_current_user, None)
+
+    notifications = client.get("/notifications", headers=citizen_headers)
+    assert notifications.status_code == 200, notifications.text
+    matching = [item for item in notifications.json() if item["issue_id"] == issue_ids[0]]
+    assert matching and matching[0]["title"] == "Complaint assigned"
+
+    other_token = register_and_login(client, "other-operations-citizen@example.com")
+    other_headers = {"Authorization": f"Bearer {other_token}"}
+    forbidden_read = client.patch(
+        f"/notifications/{matching[0]['id']}/read", headers=other_headers
+    )
+    assert forbidden_read.status_code == 404
