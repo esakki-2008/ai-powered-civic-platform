@@ -2,6 +2,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.services.ai_engine import classify_issue
 
 
 @pytest.fixture(scope="module")
@@ -150,3 +151,12 @@ def test_ai_analysis_classifies_scores_and_detects_duplicate(client):
     assert saved.status_code == 200, saved.text
     assert saved.json()["predicted_category"] == "Roads"
     assert saved.json()["duplicate_of_id"] == first.json()["id"]
+
+
+def test_keyword_assisted_classification_for_common_civic_issues():
+    assert classify_issue("Large pothole", "The road surface is damaged.")["category"] == "Roads"
+    assert classify_issue("No water supply", "Residents have no drinking water.")["category"] == "Water Supply"
+    assert classify_issue("Garbage overflowing", "Waste collection is delayed.")["category"] == "Waste Management"
+    assert classify_issue("Blocked drain", "Sewage is overflowing.")["category"] == "Drainage"
+    assert classify_issue("Streetlight not working", "The road is dark at night.")["category"] == "Streetlights"
+    assert classify_issue("Traffic signal failure", "Traffic congestion at junction.")["category"] == "Traffic"
