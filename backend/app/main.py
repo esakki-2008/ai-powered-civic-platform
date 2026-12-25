@@ -20,6 +20,9 @@ async def lifespan(app: FastAPI):
             connection.execute(text("ALTER TABLE civic_issues ADD COLUMN longitude FLOAT"))
         if "assigned_department" not in columns:
             connection.execute(text("ALTER TABLE civic_issues ADD COLUMN assigned_department VARCHAR(100)"))
+        analysis_columns = {column["name"] for column in inspect(engine).get_columns("ai_analyses")}
+        if "review_required" not in analysis_columns:
+            connection.execute(text("ALTER TABLE ai_analyses ADD COLUMN review_required BOOLEAN NOT NULL DEFAULT FALSE"))
     Path(os.getenv("UPLOAD_DIR", "uploads")).mkdir(parents=True, exist_ok=True)
     yield
 
