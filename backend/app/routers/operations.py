@@ -7,6 +7,7 @@ from app.database import get_db
 from app.models.issue import CivicIssue, IssueUpdate
 from app.models.notification import CivicNotification
 from app.models.road_closure import CivicRoadClosure
+from app.models.road_closure import CivicRoadClosure
 from app.models.user import User
 from app.routers.auth import get_current_user
 
@@ -26,6 +27,15 @@ def require_admin(user: User = Depends(get_current_user)):
     if user.role != "admin":
         raise HTTPException(status_code=403, detail="Administrator access required")
     return user
+
+class RoadClosureRequest(BaseModel):
+    road_name: str = Field(min_length=3, max_length=200)
+    location: str = Field(min_length=3, max_length=255)
+    reason: str = Field(min_length=5, max_length=500)
+    detour: str | None = Field(default=None, max_length=500)
+    expected_end: datetime | None = None
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
 
 class RoadClosureRequest(BaseModel):
     road_name: str = Field(min_length=3, max_length=200)
@@ -115,6 +125,61 @@ def mark_notification_read(notification_id: int, current_user: User = Depends(ge
     item.is_read = True
     db.commit()
     return {"id": item.id, "is_read": True}
+
+
+def _closure_payload(item):
+    return {
+        "id": item.id, "road_name": item.road_name, "location": item.location,
+        "reason": item.reason, "detour": item.detour, "latitude": item.latitude,
+        "longitude": item.longitude, "expected_end": item.expected_end.isoformat() if item.expected_end else None,
+        "is_active": item.is_active, "created_at": item.created_at.isoformat() if item.created_at else None,
+    }
+
+
+@router.get("/road-closures")
+def active_road_closures(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    now = datetime.now(timezone.utc)
+    items = db.query(CivicRoadClosure).filter(CivicRoadClosure.is_active.is_(True)).order_by(CivicRoadClosure.created_at.desc()).all()
+    visible = []
+    for item in items:
+        expected_end = item.expected_end
+        if expected_end and expected_end.tzinfo is None:
+            expected_end = expected_end.replace(tzinfo=timezone.utc)
+        if expected_end is None or expected_end > now:
+            visible.append(_closure_payload(item))
+    return visible
+
+
+@router.post("/admin/road-closures", status_code=201)
+def create_road_closure(data: RoadClosureRequest, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    if (data.latitude is None) != (data.longitude is None):
+        raise HTTPException(status_code=422, detail="Provide both map coordinates or neither")
+    if data.expected_end:
+        expected_end = data.expected_end
+        if expected_end.tzinfo is None:
+            expected_end = expected_end.replace(tzinfo=timezone.utc)
+        if expected_end <= datetime.now(timezone.utc):
+            raise HTTPException(status_code=422, detail="Expected reopening must be in the future")
+    item = CivicRoadClosure(
+        road_name=data.road_name.strip(), location=data.location.strip(),
+        reason=data.reason.strip(), detour=data.detour.strip() if data.detour else None,
+        expected_end=data.expected_end, latitude=data.latitude, longitude=data.longitude,
+        created_by=admin.id, is_active=True,
+    )
+    db.add(item)
+    db.commit()
+    db.refresh(item)
+    return _closure_payload(item)
+
+
+@router.patch("/admin/road-closures/{closure_id}/close")
+def close_road_closure(closure_id: int, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    item = db.query(CivicRoadClosure).filter(CivicRoadClosure.id == closure_id).first()
+    if not item:
+        raise HTTPException(status_code=404, detail="Road closure notice not found")
+    item.is_active = False
+    db.commit()
+    return {"id": item.id, "is_active": False}
 
 
 def _closure_payload(item):
