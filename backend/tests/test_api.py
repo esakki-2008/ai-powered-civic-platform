@@ -297,13 +297,24 @@ def test_civic_operations_sla_hotspots_assignment_and_private_notifications(clie
         )
         assert assigned.status_code == 200, assigned.text
         assert assigned.json()["department"] == "Roads & Public Works"
+
+        status_change = client.patch(
+            f"/admin/issues/{issue_ids[0]}/status",
+            headers=citizen_headers,
+            json={"status": "Under Review", "note": "Status update for test validation"},
+        )
+        assert status_change.status_code == 200, status_change.text
     finally:
         app.dependency_overrides.pop(auth.get_current_user, None)
 
     notifications = client.get("/notifications", headers=citizen_headers)
     assert notifications.status_code == 200, notifications.text
     matching = [item for item in notifications.json() if item["issue_id"] == issue_ids[0]]
-    assert matching and matching[0]["title"] == "Complaint assigned"
+    assert any(item["title"] == "Complaint assigned" for item in matching)
+    assert any(item["title"] == "Complaint status updated" for item in matching)
+    history = client.get(f"/issues/{issue_ids[0]}/history", headers=citizen_headers)
+    assert history.status_code == 200, history.text
+    assert any(item["new_status"] == "Under Review" for item in history.json())
 
     other_token = register_and_login(client, "other-operations-citizen@example.com")
     other_headers = {"Authorization": f"Bearer {other_token}"}
