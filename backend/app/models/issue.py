@@ -14,6 +14,7 @@ class CivicIssue(Base):
     status = Column(String(30), nullable=False, default="Submitted")
     image_path = Column(String(500), nullable=True)
     reported_by = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    assigned_department = Column(String(100), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 

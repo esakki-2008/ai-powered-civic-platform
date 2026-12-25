@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.issue import CivicIssue, IssueUpdate
 from app.models.user import User
+from app.models.notification import CivicNotification
 from app.routers.auth import get_current_user
 from app.schemas import IssueResponse, IssueUpdateResponse, StatusUpdate
 
@@ -28,6 +29,8 @@ def update_issue_status(issue_id: int, data: StatusUpdate, admin: User = Depends
     previous = issue.status
     issue.status = data.status
     db.add(IssueUpdate(issue_id=issue.id, changed_by=admin.id, old_status=previous, new_status=data.status, note=data.note))
+    if previous != data.status:
+        db.add(CivicNotification(user_id=issue.reported_by, issue_id=issue.id, title="Complaint status updated", message=f"Your complaint CS-{issue.id:04d} changed from {previous} to {data.status}."))
     db.commit()
     db.refresh(issue)
     return issue
