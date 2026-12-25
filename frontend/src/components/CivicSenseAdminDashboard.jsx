@@ -62,11 +62,10 @@ export default function CivicSenseAdminDashboard({ profile, issues, token, onUpd
           const saved = await response.json()
           return [issue.id, {
             issue_id: saved.issue_id,
-            classification: { category: saved.predicted_category, confidence: saved.confidence },
+            classification: { category: saved.predicted_category, confidence: saved.confidence, manual_review: !!saved.review_required },
             priority: { level: saved.priority_level, score: saved.priority_score },
             duplicate: { issue_id: saved.duplicate_of_id, similarity: saved.duplicate_similarity || 0 },
             summary: saved.summary,
-            manual_review: !!saved.review_required,
           }]
         } catch { return null }
       }))
