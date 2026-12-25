@@ -161,3 +161,54 @@ export function CivicMap({ issues }) {
     </div>
   )
 }
+
+
+export function OperationsDashboard({ token }) {
+  const [data, setData] = useState(null)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState({})
+  const [message, setMessage] = useState('')
+  const load = async () => {
+    setError('')
+    try { setData(await api('/admin/operations', token)) }
+    catch (err) { setError(err.message) }
+  }
+  useEffect(() => { load() }, [token])
+  const assign = async (id, department) => {
+    setBusy(current => ({ ...current, [id]: true }))
+    setMessage('')
+    try {
+      await api('/admin/issues/' + id + '/assignment', token, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ department, note: 'Department assignment confirmed by administrator' })
+      })
+      setMessage('Department assignment saved and citizen notified.')
+      await load()
+    } catch (err) { setError(err.message) }
+    finally { setBusy(current => ({ ...current, [id]: false })) }
+  }
+  if (!data && !error) return <section className="m3-panel">Loading civic operations…</section>
+  return <div className="m3-page">
+    <div className="m3-heading"><div><span className="eyebrow">MUNICIPAL OPERATIONS</span><h2>SLA & department operations</h2><p>Monitor response deadlines, geographic clusters and department ownership.</p></div><div className="m3-actions"><button className="m3-refresh" onClick={load}>Refresh operations</button></div></div>
+    {error && <p className="m3-error" role="alert">{error}</p>}
+    {message && <p className="m3-success" role="status">{message}</p>}
+    {data && <>
+      <div className="m3-stats">
+        <Stat label="OVERDUE" value={data.overdue_count} detail="Unresolved beyond SLA deadline" />
+        <Stat label="UNASSIGNED" value={data.unassigned_count} detail="Open complaints without confirmed department" />
+        <Stat label="HOTSPOT CLUSTERS" value={data.hotspots.length} detail="Coordinate clusters with 2+ reports" />
+        <Stat label="TRACKED COMPLAINTS" value={data.items.length} detail="Live complaint records" />
+      </div>
+      <section className="m3-panel"><h3>Response-time policy</h3><p className="m3-muted">High: 24 hours · Medium: 72 hours · Low: 120 hours. Deadlines are measured from complaint creation; resolved complaints are not marked overdue.</p></section>
+      <section className="m3-panel"><h3>Geographic hotspots</h3>
+        {data.hotspots.length ? data.hotspots.map((spot, index) => <article className="m3-bar-row" key={index}><div className="m3-bar-label"><span>{spot.latitude}, {spot.longitude} · {spot.categories.join(', ')}</span><b>{spot.complaint_count} reports</b></div></article>) : <p className="m3-muted">No coordinate cluster has two or more complaints yet. Hotspots require real complaint map pins; no locations are fabricated.</p>}
+      </section>
+      <section className="m3-panel"><h3>Department assignment & SLA queue</h3>
+        <div className="m3-operations-list">{data.items.map(item => <article className="m3-location-item" key={item.issue_id}>
+          <div><b>CS-{String(item.issue_id).padStart(4,'0')} · {item.title}</b><small>{item.category} · {item.status} · {item.priority} priority</small><small>{item.overdue ? 'OVERDUE' : item.hours_remaining == null ? 'Resolved / deadline unavailable' : item.hours_remaining.toFixed(1) + ' hours remaining'} · {item.department}</small>
+          <div className="m3-actions"><select aria-label={'Department for complaint '+item.issue_id} defaultValue={item.department} id={'department-'+item.issue_id}><option>Roads & Public Works</option><option>Water Supply</option><option>Solid Waste Management</option><option>Electrical Services</option><option>Drainage & Sewerage</option><option>Traffic Management</option><option>General Civic Services</option></select><button className="m3-refresh" disabled={!!busy[item.issue_id]} onClick={() => assign(item.issue_id, document.getElementById('department-'+item.issue_id)?.value)}>{busy[item.issue_id] ? 'Saving…' : 'Confirm assignment'}</button></div></div>
+        </article>)}</div>
+      </section>
+    </>}
+  </div>
+}
