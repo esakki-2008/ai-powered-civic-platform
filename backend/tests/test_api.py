@@ -495,3 +495,36 @@ def test_manual_review_flag_is_saved_with_ai_analysis(client):
     saved = client.get(f"/ai/analysis/{issue_id}", headers=headers)
     assert saved.status_code == 200, saved.text
     assert saved.json()["review_required"] is True
+from types import SimpleNamespace
+
+
+def test_duplicate_detection_matches_garbage_reports_with_different_wording():
+    existing = SimpleNamespace(
+        id=500,
+        title="Overflowing Garbage Bin Near Dombivli Station",
+        description=(
+            "A public garbage bin near Dombivli railway station is overflowing. "
+            "Waste is scattered around the area, causing an unpleasant smell "
+            "and attracting stray animals. Please arrange waste collection."
+        ),
+        category="Roads",
+        location="Dombivli East",
+        latitude=None,
+        longitude=None,
+    )
+
+    result = find_duplicate(
+        "Garbage Overflow Near Dombivli Railway Station",
+        (
+            "The waste collection bin close to Dombivli station is full. "
+            "Garbage has spilled onto the footpath, creating a foul smell "
+            "and attracting stray dogs. Please clean the area."
+        ),
+        [existing],
+        category="Roads",
+        location="Dombivli East",
+    )
+
+    assert result["issue_id"] == 500
+    assert result["match_method"] == "location_and_text"
+    assert result["similarity"] >= 0.30

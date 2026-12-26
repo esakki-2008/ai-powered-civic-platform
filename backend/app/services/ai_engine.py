@@ -69,32 +69,74 @@ def _distance_meters(lat1, lon1, lat2, lon2):
     return 2 * earth_radius_m * asin(sqrt(a))
 
 
-def find_duplicate(title, description, issues, latitude=None, longitude=None, category=None):
-    candidates = [item for item in issues if item.title and item.description]
+def find_duplicate(
+    title, description, issues,
+    latitude=None, longitude=None, category=None, location=None
+):
+    candidates = [
+        item for item in issues
+        if item.title and item.description
+    ]
     if not candidates:
         return {"issue_id": None, "similarity": None, "match_method": None}
-    documents = [f"{title} {description}"] + [f"{item.title} {item.description}" for item in candidates]
-    vectorizer = TfidfVectorizer(ngram_range=(1, 2), stop_words="english")
+
+    documents = [f"{title} {description}"] + [
+        f"{item.title} {item.description}" for item in candidates
+    ]
+    vectorizer = TfidfVectorizer(
+        ngram_range=(1, 2), stop_words="english"
+    )
     matrix = vectorizer.fit_transform(documents)
     similarities = cosine_similarity(matrix[0:1], matrix[1:])[0]
 
+    normalize = lambda value: re.sub(
+        r"[^a-z0-9]+", " ", (value or "").lower()
+    ).strip()
+
     best_index, best_score, best_method = None, 0.0, None
+    current_location = normalize(location)
+    current_category = normalize(category)
+
     for index, (item, raw_score) in enumerate(zip(candidates, similarities)):
         score = float(raw_score)
+        same_location = (
+            bool(current_location)
+            and current_location == normalize(getattr(item, "location", None))
+        )
+        same_category = (
+            bool(current_category)
+            and current_category == normalize(getattr(item, "category", None))
+        )
+
         if score >= 0.65 and score > best_score:
             best_index, best_score, best_method = index, score, "text"
-        # Nearby reports are considered duplicates only when their categories
-        # agree and their descriptions have at least some meaningful overlap.
-        if (latitude is not None and longitude is not None
-                and item.latitude is not None and item.longitude is not None
-                and category and item.category == category):
-            distance = _distance_meters(latitude, longitude, item.latitude, item.longitude)
+
+        if same_location and same_category and score >= 0.30 and score > best_score:
+            best_index, best_score, best_method = index, score, "location_and_text"
+
+        if (
+            latitude is not None and longitude is not None
+            and getattr(item, "latitude", None) is not None
+            and getattr(item, "longitude", None) is not None
+            and same_category
+        ):
+            distance = _distance_meters(
+                latitude, longitude, item.latitude, item.longitude
+            )
             if distance <= 75 and score >= 0.25 and score > best_score:
-                best_index, best_score, best_method = index, score, "location_and_text"
+                best_index, best_score, best_method = (
+                    index, score, "location_and_text"
+                )
 
     if best_index is not None:
-        return {"issue_id": candidates[best_index].id, "similarity": round(best_score, 4), "match_method": best_method}
+        return {
+            "issue_id": candidates[best_index].id,
+            "similarity": round(best_score, 4),
+            "match_method": best_method,
+        }
+
     return {"issue_id": None, "similarity": None, "match_method": None}
+
 
 def create_summary(title, description):
     clean = re.sub(r"\s+", " ", description).strip()

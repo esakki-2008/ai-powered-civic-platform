@@ -1,4 +1,4 @@
-﻿from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.ai_analysis import AIAnalysis
@@ -20,7 +20,7 @@ def analyze_issue(issue_id: int, current_user: User = Depends(get_current_user),
     classification = classify_issue(issue.title, issue.description)
     priority = calculate_priority(issue.title, issue.description)
     others = db.query(CivicIssue).filter(CivicIssue.id != issue.id).all()
-    duplicate = find_duplicate(issue.title, issue.description, others, latitude=issue.latitude, longitude=issue.longitude, category=issue.category)
+    duplicate = find_duplicate(issue.title, issue.description, others, latitude=issue.latitude, longitude=issue.longitude, category=issue.category, location=issue.location)
 
     analysis = db.query(AIAnalysis).filter(AIAnalysis.issue_id == issue.id).first()
     if analysis is None:
@@ -89,7 +89,7 @@ def analyze_pending(current_user: User = Depends(get_current_user), db: Session 
         classification = classify_issue(issue.title, issue.description)
         priority = calculate_priority(issue.title, issue.description)
         others = db.query(CivicIssue).filter(CivicIssue.id != issue.id).all()
-        duplicate = find_duplicate(issue.title, issue.description, others, latitude=issue.latitude, longitude=issue.longitude, category=issue.category)
+        duplicate = find_duplicate(issue.title, issue.description, others, latitude=issue.latitude, longitude=issue.longitude, category=issue.category, location=issue.location)
         analysis = AIAnalysis(
             issue_id=issue.id,
             predicted_category=classification["category"],
